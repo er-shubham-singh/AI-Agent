@@ -110,8 +110,9 @@ export default function HowItWorksPage() {
       </section>
 
       {/* Balanced 50/50 Execution Telemetry + Live Run Preview */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="mb-10 text-center">
+      <section className="section-surface-soft">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mb-10 text-center">
           <p className="inline-flex items-center gap-2 rounded-full border border-brand-1/20 bg-brand-soft/60 px-3 py-1 text-[11px] font-semibold tracking-[0.16em] text-brand-1 uppercase">
             <span className="size-1.5 rounded-full bg-brand-1" />
             Approval gate in action
@@ -211,10 +212,13 @@ export default function HowItWorksPage() {
             <ProductPreview />
           </div>
         </div>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-20">
-        <CtaBanner secondaryHref="/security" secondaryLabel="Review security" />
+      <section className="section-surface-plum">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
+          <CtaBanner secondaryHref="/security" secondaryLabel="Review security" />
+        </div>
       </section>
     </main>
   );

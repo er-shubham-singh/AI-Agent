@@ -138,8 +138,10 @@ export default function SecurityPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-        <CtaBanner secondaryHref="/faq" secondaryLabel="Read common questions" />
+      <section className="section-surface-soft">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
+          <CtaBanner secondaryHref="/faq" secondaryLabel="Read common questions" />
+        </div>
       </section>
     </main>
   );

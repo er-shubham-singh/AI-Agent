@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { ArrowLeft, ArrowRight, KeyRound, Loader2, Mail, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Mail } from 'lucide-react';
+import { AnimatedKeyIcon, AnimatedMailIcon } from '@/components/landing/animated-icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,11 +47,11 @@ export default function ForgotPasswordPage() {
 
   if (sentTo) {
     return (
-      <div className="relative overflow-hidden rounded-2xl border bg-card/90 p-6 shadow-xl backdrop-blur sm:p-8">
+      <div className="glass-card relative overflow-hidden rounded-3xl p-6 shadow-xl sm:p-8">
         <div aria-hidden className="bg-brand-gradient absolute inset-x-0 top-0 h-1" />
 
-        <span className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand-1">
-          <Send className="size-5" />
+        <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft text-brand-1 ring-1 ring-brand-1/20">
+          <AnimatedMailIcon className="size-5" />
         </span>
         <h1 className="mt-5 text-2xl font-semibold tracking-tight">Check your inbox</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -79,7 +80,7 @@ export default function ForgotPasswordPage() {
           href="/login"
           className={cn(
             buttonVariants(),
-            'bg-brand-gradient shadow-brand mt-6 h-10 w-full text-white hover:brightness-105',
+            'btn-sheen bg-brand-gradient shadow-brand mt-6 h-11 w-full rounded-full text-white hover:brightness-110',
           )}
         >
           Back to sign in
@@ -90,11 +91,11 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border bg-card/90 p-6 shadow-xl backdrop-blur sm:p-8">
+    <div className="glass-card relative overflow-hidden rounded-3xl p-6 shadow-xl sm:p-8">
       <div aria-hidden className="bg-brand-gradient absolute inset-x-0 top-0 h-1" />
 
-      <span className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand-1">
-        <KeyRound className="size-5" />
+      <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft text-brand-1 ring-1 ring-brand-1/20">
+        <AnimatedKeyIcon className="size-5" />
       </span>
       <h1 className="mt-5 text-2xl font-semibold tracking-tight">Reset your password</h1>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -118,14 +119,14 @@ export default function ForgotPasswordPage() {
         <div className="space-y-2">
           <Label htmlFor="email">Work email</Label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Mail className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="email"
               type="email"
               autoComplete="email"
               autoFocus
               placeholder="you@company.com"
-              className="h-10 pl-9"
+              className="h-11 rounded-xl bg-background/75 pl-10"
               aria-invalid={!!errors.email}
               {...register('email')}
             />
@@ -135,7 +136,7 @@ export default function ForgotPasswordPage() {
 
         <Button
           type="submit"
-          className="bg-brand-gradient shadow-brand h-10 w-full text-white hover:brightness-105"
+          className="btn-sheen bg-brand-gradient shadow-brand h-11 w-full rounded-full text-sm font-semibold text-white hover:brightness-110"
           disabled={forgot.isPending}
         >
           {forgot.isPending ? (

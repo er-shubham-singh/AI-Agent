@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, UserRound } from 'lucide-react';
 import { DemoAccounts } from '@/components/auth/demo-accounts';
+import { AnimatedShieldIcon } from '@/components/landing/animated-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -71,16 +72,33 @@ export default function RegisterPage() {
   ];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border bg-card/90 p-6 shadow-xl backdrop-blur sm:p-8">
+    <div className="glass-card relative overflow-hidden rounded-3xl p-6 shadow-xl sm:p-8">
       <div aria-hidden className="bg-brand-gradient absolute inset-x-0 top-0 h-1" />
 
-      <span className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand-1">
-        <ShieldCheck className="size-5" />
-      </span>
-      <h1 className="mt-5 text-2xl font-semibold tracking-tight">Create your account</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Start with read-only access, then ask an admin for a role.
-      </p>
+      {/* Segmented mode switcher */}
+      <div className="mb-6 grid grid-cols-2 rounded-full border border-border/80 bg-muted/70 p-1 text-xs font-semibold">
+        <Link
+          href="/login"
+          className="flex h-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+        >
+          Sign in
+        </Link>
+        <span className="bg-brand-gradient shadow-brand flex h-8 items-center justify-center rounded-full text-white">
+          Sign up
+        </span>
+      </div>
+
+      <div className="flex items-start gap-3.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-1 ring-1 ring-brand-1/20">
+          <AnimatedShieldIcon className="size-5" />
+        </span>
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Create your account</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+            Start with read-only access, then ask an admin for a role.
+          </p>
+        </div>
+      </div>
 
       <form
         onSubmit={handleSubmit((values) =>
@@ -93,16 +111,18 @@ export default function RegisterPage() {
           const Icon = f.icon;
           const isPassword = f.type === 'password';
           return (
-            <div key={f.name} className="space-y-2">
-              <Label htmlFor={f.name}>{f.label}</Label>
+            <div key={f.name} className="space-y-1.5">
+              <Label htmlFor={f.name} className="text-xs font-medium text-muted-foreground">
+                {f.label}
+              </Label>
               <div className="relative">
-                <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id={f.name}
                   type={isPassword && visible[f.name] ? 'text' : f.type}
                   autoComplete={f.autoComplete}
                   placeholder={f.placeholder}
-                  className={cn('h-10 pl-9', isPassword && 'pr-10')}
+                  className={cn('h-11 rounded-xl bg-background/75 pl-10', isPassword && 'pr-10')}
                   aria-invalid={!!errors[f.name]}
                   {...register(f.name)}
                 />
@@ -110,7 +130,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setVisible((v) => ({ ...v, [f.name]: !v[f.name] }))}
-                    className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="absolute top-1/2 right-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     aria-label={
                       visible[f.name]
                         ? `Hide ${f.label.toLowerCase()}`
@@ -122,15 +142,15 @@ export default function RegisterPage() {
                 )}
               </div>
               {f.name === 'password' && (
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   {rules.map((rule) => (
                     <span
                       key={rule.label}
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors',
+                        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-colors',
                         rule.met
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300'
-                          : 'text-muted-foreground',
+                          ? 'border-emerald-300/60 bg-emerald-500/10 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          : 'border-border/80 bg-background/60 text-muted-foreground',
                       )}
                     >
                       <Check className="size-2.5" />
@@ -140,7 +160,7 @@ export default function RegisterPage() {
                 </div>
               )}
               {errors[f.name] && (
-                <p className="text-sm text-destructive">{errors[f.name]?.message}</p>
+                <p className="text-xs text-destructive">{errors[f.name]?.message}</p>
               )}
             </div>
           );
@@ -148,7 +168,7 @@ export default function RegisterPage() {
 
         <Button
           type="submit"
-          className="bg-brand-gradient shadow-brand h-10 w-full text-white hover:brightness-105"
+          className="btn-sheen bg-brand-gradient shadow-brand h-11 w-full rounded-full text-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.99]"
           disabled={busy}
         >
           {busy ? 'Creating account…' : 'Create account'}
@@ -156,8 +176,8 @@ export default function RegisterPage() {
         </Button>
       </form>
 
-      <p className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-        New accounts start as <span className="font-medium text-foreground">viewers</span>. An
+      <p className="mt-4 rounded-xl border border-border/70 bg-muted/50 px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        New accounts start as <span className="font-semibold text-foreground">viewers</span>. An
         administrator can grant agent or admin permissions from Settings.
       </p>
 
@@ -173,9 +193,9 @@ export default function RegisterPage() {
         .
       </p>
 
-      <p className="mt-4 text-center text-sm text-muted-foreground">
+      <p className="mt-4 text-center text-xs text-muted-foreground sm:text-sm">
         Already have an account?{' '}
-        <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
+        <Link href="/login" className="font-semibold text-brand-1 underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>

@@ -209,8 +209,8 @@ export default function LandingPage() {
       </section>
 
       {/* Featured Capabilities Bento */}
-      <section className="border-y border-border/80 bg-muted/25">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+      <section className="section-surface-soft">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
           <SectionHeading
             eyebrow="Featured capabilities"
             title="One control room for AI agents that do real work"
@@ -290,7 +290,8 @@ export default function LandingPage() {
       </section>
 
       {/* Deep-dive navigation cards */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+      <section className="border-t border-border/80 bg-background">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
         <SectionHeading
           eyebrow="Explore the platform"
           title="Every surface has its own dedicated walkthrough"
@@ -332,12 +333,15 @@ export default function LandingPage() {
             </Tilt3D>
           ))}
         </div>
+        </div>
       </section>
 
       {/* Final CTA + Query */}
-      <section className="mx-auto max-w-7xl space-y-6 px-4 pb-16 sm:px-6 sm:pb-20">
-        <CtaBanner />
-        <QueryBox />
+      <section className="section-surface-plum">
+        <div className="mx-auto max-w-7xl space-y-6 px-4 py-14 sm:px-6 sm:py-20">
+          <CtaBanner />
+          <QueryBox />
+        </div>
       </section>
     </main>
   );

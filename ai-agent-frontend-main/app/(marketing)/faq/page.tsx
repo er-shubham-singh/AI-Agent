@@ -30,8 +30,10 @@ export default function FaqPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-        <QueryBox />
+      <section className="section-surface-soft">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
+          <QueryBox />
+        </div>
       </section>
     </main>
   );
