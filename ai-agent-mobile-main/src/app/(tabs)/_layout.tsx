@@ -1,0 +1,49 @@
+import { Redirect } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
+import { StyleSheet } from 'react-native';
+import { useAuth } from '@/providers/AuthProvider';
+import { TabBar } from '@/components/layout/TabBar';
+import { ErrorState, FullScreenLoader } from '@/components/ui/States';
+
+/**
+ * The signed-in part of the app.
+ *
+ * Every screen inside this group needs a session. The check lives here so a
+ * new screen cannot be added without protection.
+ */
+export default function TabsLayout() {
+  const { status, refresh } = useAuth();
+
+  if (status === 'loading') return <FullScreenLoader />;
+  if (status === 'unauthenticated') return <Redirect href="/login" />;
+  if (status === 'error') {
+    return (
+      <ErrorState
+        title="Cannot reach the server"
+        message="Check that the backend is running and that the API address in .env is correct."
+        onRetry={() => void refresh()}
+        style={styles.full}
+      />
+    );
+  }
+
+  return (
+    <Tabs
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: 'transparent' },
+      }}
+    >
+      <Tabs.Screen name="dashboard" options={{ title: 'Home' }} />
+      <Tabs.Screen name="tickets" options={{ title: 'Tickets' }} />
+      <Tabs.Screen name="workflows" options={{ title: 'Flows' }} />
+      <Tabs.Screen name="runs" options={{ title: 'Runs' }} />
+      <Tabs.Screen name="more" options={{ title: 'More' }} />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  full: { flex: 1, justifyContent: 'center' },
+});
