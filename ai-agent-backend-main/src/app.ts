@@ -24,7 +24,7 @@ export function createApp() {
 
   app.disable('x-powered-by');
   // Needed when deployed behind a proxy (Render, Railway, etc.) so secure cookies and IPs work.
-  if (isProd) app.set('trust proxy', 1);
+  if (isProd || Boolean(process.env.RENDER)) app.set('trust proxy', 1);
 
   // Logs every request with an id (the health check is skipped inside the logger).
   app.use(requestLogger);

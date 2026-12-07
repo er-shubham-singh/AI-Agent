@@ -3,6 +3,8 @@ import { rateLimit } from 'express-rate-limit';
 const base = {
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  // Render sends both Forwarded and X-Forwarded-For; trust proxy handles the client IP cleanly.
+  validate: { forwardedHeader: false },
 } as const;
 
 // 10 failed sign-ins per 15 minutes per IP. Successful ones aren't counted.
