@@ -17,6 +17,10 @@ function getTransporter(): Transporter | null {
     // Port 465 is implicit TLS. Other ports (587) use STARTTLS instead.
     secure: env.MAIL_PORT === 465,
     auth: { user, pass },
+    // Fail fast so dev requests never hang past the frontend's 15s auth timeout.
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 10_000,
   });
   return transporter;
 }
