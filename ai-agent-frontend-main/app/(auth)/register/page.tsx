@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, UserRound } from 'lucide-react';
 import { DemoAccounts } from '@/components/auth/demo-accounts';
+import { GoogleAuthButton } from '@/components/auth/google-auth-button';
 import { AnimatedShieldIcon } from '@/components/landing/animated-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,12 +101,14 @@ export default function RegisterPage() {
         </div>
       </div>
 
+      <GoogleAuthButton dividerLabel="or sign up with email" disabled={busy} />
+
       <form
         onSubmit={handleSubmit((values) =>
           registerUser.mutate(values, { onSuccess: () => setRedirecting(true) }),
         )}
         noValidate
-        className="mt-6 space-y-4"
+        className="mt-4 space-y-4"
       >
         {fields.map((f) => {
           const Icon = f.icon;

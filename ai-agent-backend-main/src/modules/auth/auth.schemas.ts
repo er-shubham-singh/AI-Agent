@@ -32,3 +32,7 @@ export const resetPasswordSchema = z.object({
   token: z.string().min(1, 'Reset link is missing'),
   password: newPassword,
 });
+
+export const firebaseLoginSchema = z.object({
+  idToken: z.string().min(1, 'Firebase ID token is required'),
+});

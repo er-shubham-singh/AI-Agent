@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { isProd } from '../../config/env';
+import { env, isProd } from '../../config/env';
 import { HttpError } from '../../utils/http-error';
 import { sendMail } from '../../utils/mailer';
 import { DUMMY_HASH, hashPassword, verifyPassword } from '../../utils/password';
@@ -14,11 +14,13 @@ import { clearAuthCookie, setAuthCookie, signToken, wantsBearerToken } from '../
 import { toPublicUser, User } from '../users/user.model';
 import {
   changePasswordSchema,
+  firebaseLoginSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
 } from './auth.schemas';
+import { verifyFirebaseIdToken } from './firebase-auth';
 import { PasswordResetToken } from './password-reset.model';
 import { resetPasswordEmail } from './reset-email';
 import { logger } from '../../utils/logger';
@@ -55,6 +57,11 @@ export const login: RequestHandler = async (req, res) => {
   const user = await User.findOne({ email }).select('+passwordHash');
   // Always run one bcrypt comparison, even for unknown emails, so timing reveals nothing.
   const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
+  if (user && !user.passwordHash) {
+    throw HttpError.unauthorized(
+      'This account uses Google sign-in. Continue with Google or reset your password.',
+    );
+  }
   if (!user || !valid) throw HttpError.unauthorized('Invalid email or password');
 
   const token = signToken(String(user._id));
@@ -62,6 +69,45 @@ export const login: RequestHandler = async (req, res) => {
   res.json({
     user: toPublicUser(user),
     // Native clients have no cookie jar, so they get the token in the body.
+    ...(wantsBearerToken(req) ? { token } : {}),
+  });
+};
+
+export const firebaseLogin: RequestHandler = async (req, res) => {
+  const { idToken } = firebaseLoginSchema.parse(req.body);
+  if (!env.FIREBASE_PROJECT_ID) {
+    throw new HttpError(
+      503,
+      'Google sign-in is not configured on the server (FIREBASE_PROJECT_ID is missing).',
+    );
+  }
+
+  const verified = await verifyFirebaseIdToken(idToken, env.FIREBASE_PROJECT_ID);
+
+  let user = await User.findOne({
+    $or: [{ firebaseUid: verified.uid }, { email: verified.email }],
+  });
+
+  if (user) {
+    if (!user.firebaseUid) {
+      user.firebaseUid = verified.uid;
+      await user.save();
+    }
+  } else {
+    // Public Google sign-ups always start as viewers, just like email sign-ups.
+    user = await User.create({
+      name: verified.name,
+      email: verified.email,
+      firebaseUid: verified.uid,
+      authProvider: 'google',
+      role: 'viewer',
+    });
+  }
+
+  const token = signToken(String(user._id));
+  setAuthCookie(res, token);
+  res.json({
+    user: toPublicUser(user),
     ...(wantsBearerToken(req) ? { token } : {}),
   });
 };
@@ -76,9 +122,14 @@ export const changePassword: RequestHandler = async (req, res) => {
 
   const user = await User.findById(req.user?.id).select('+passwordHash');
   if (!user) throw HttpError.unauthorized();
+  if (!user.passwordHash) {
+    throw HttpError.badRequest(
+      'This account uses Google sign-in and has no password yet. Use Forgot password to set one.',
+    );
+  }
 
   // Always run a comparison so a wrong password is not answered any faster.
-  const valid = await verifyPassword(currentPassword, user.passwordHash ?? DUMMY_HASH);
+  const valid = await verifyPassword(currentPassword, user.passwordHash);
   // 400, not 401: a 401 makes the frontend treat the session as expired and sign the user out.
   if (!valid) throw HttpError.badRequest('Current password is incorrect');
 

@@ -3,10 +3,15 @@ import type { Role } from '../../config/permissions';
 
 export const roles = ['admin', 'agent', 'viewer'] as const satisfies readonly Role[];
 
+export const authProviders = ['local', 'google'] as const;
+export type AuthProvider = (typeof authProviders)[number];
+
 export interface IUser {
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
+  authProvider?: AuthProvider;
+  firebaseUid?: string;
   role: Role;
   jobTitle?: string;
   phone?: string;
@@ -25,7 +30,9 @@ const userSchema = new Schema<IUser>(
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     // select: false keeps the hash out of every query unless you ask for it explicitly.
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: { type: String, required: false, select: false },
+    authProvider: { type: String, enum: authProviders, default: 'local' },
+    firebaseUid: { type: String, unique: true, sparse: true, trim: true },
     role: { type: String, enum: roles, default: 'viewer', required: true },
     jobTitle: { type: String, trim: true, maxlength: 80 },
     phone: { type: String, trim: true, maxlength: 30 },

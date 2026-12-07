@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { ArrowRight, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react';
 import { DemoAccounts } from '@/components/auth/demo-accounts';
+import { GoogleAuthButton } from '@/components/auth/google-auth-button';
 import { AnimatedSparklesIcon } from '@/components/landing/animated-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,12 +58,14 @@ export default function LoginPage() {
         </div>
       </div>
 
+      <GoogleAuthButton dividerLabel="or sign in with email" disabled={busy} />
+
       <form
         onSubmit={handleSubmit((values) =>
           login.mutate(values, { onSuccess: () => setRedirecting(true) }),
         )}
         noValidate
-        className="mt-6 space-y-4"
+        className="mt-4 space-y-4"
       >
         <div className="space-y-1.5">
           <Label htmlFor="email" className="text-xs font-medium text-muted-foreground">

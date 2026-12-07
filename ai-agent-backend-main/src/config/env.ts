@@ -28,6 +28,12 @@ const schema = z
     ACTIONS_EMAIL_TO: z.string().optional(),
     // The largest refund an approved step may record.
     REFUND_MAX_AMOUNT: z.coerce.number().positive().default(10000),
+    // Optional Firebase project ID for verifying Google sign-in ID tokens.
+    FIREBASE_PROJECT_ID: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
   })
   .superRefine((value, ctx) => {
     // Half a mail configuration is never useful, and it fails at send time.
