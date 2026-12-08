@@ -30,14 +30,14 @@ export function useUpdateProfile() {
   });
 }
 
-export function useUploadAvatar() {
+function useUploadProfileImage(endpoint: string, successMessage: string) {
   const storeProfileUser = useStoreProfileUser();
   return useMutation({
     mutationFn: async (file: File) => {
       const form = new FormData();
       form.append('file', file);
       return (
-        await api.post<User>('/users/me/avatar', form, {
+        await api.post<User>(endpoint, form, {
           headers: { 'Content-Type': 'multipart/form-data' },
           timeout: UPLOAD_TIMEOUT_MS,
         })
@@ -45,20 +45,36 @@ export function useUploadAvatar() {
     },
     onSuccess: (user) => {
       storeProfileUser(user);
-      toast.success('Picture updated');
+      toast.success(successMessage);
     },
     onError: (e) => toast.error(getErrorMessage(e, 'Could not upload that picture')),
   });
 }
 
-export function useRemoveAvatar() {
+function useRemoveProfileImage(endpoint: string, successMessage: string) {
   const storeProfileUser = useStoreProfileUser();
   return useMutation({
-    mutationFn: async () => (await api.delete<User>('/users/me/avatar')).data,
+    mutationFn: async () => (await api.delete<User>(endpoint)).data,
     onSuccess: (user) => {
       storeProfileUser(user);
-      toast.success('Picture removed');
+      toast.success(successMessage);
     },
     onError: (e) => toast.error(getErrorMessage(e, 'Could not remove the picture')),
   });
+}
+
+export function useUploadAvatar() {
+  return useUploadProfileImage('/users/me/avatar', 'Picture updated');
+}
+
+export function useRemoveAvatar() {
+  return useRemoveProfileImage('/users/me/avatar', 'Picture removed');
+}
+
+export function useUploadCover() {
+  return useUploadProfileImage('/users/me/cover', 'Cover image updated');
+}
+
+export function useRemoveCover() {
+  return useRemoveProfileImage('/users/me/cover', 'Cover image removed');
 }

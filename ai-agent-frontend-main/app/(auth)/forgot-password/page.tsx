@@ -60,15 +60,11 @@ export default function ForgotPasswordPage() {
           way. The link expires in 30 minutes.
         </p>
 
-        {sentTo.resetUrl && (
+        {sentTo.resetUrl && !sentTo.emailed && (
           <div className="mt-4 rounded-lg border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
-            <p className="font-medium">
-              {sentTo.emailed ? 'Development mode' : 'The email could not be sent'}
-            </p>
+            <p className="font-medium">The email could not be sent</p>
             <p className="mt-1 break-all">
-              {sentTo.emailed
-                ? 'The API returns the link directly, so you can test without a mailbox. Open it: '
-                : 'The link is here instead. Open it: '}
+              The link is here instead. Open it:{' '}
               <a href={sentTo.resetUrl} className="font-medium underline underline-offset-2">
                 {sentTo.resetUrl}
               </a>

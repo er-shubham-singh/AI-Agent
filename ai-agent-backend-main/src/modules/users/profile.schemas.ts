@@ -11,4 +11,8 @@ export const updateProfileSchema = z.object({
   jobTitle: z.string().trim().max(80, 'Job title must be 80 characters or fewer').optional(),
   phone: z.string().trim().max(30, 'Phone number must be 30 characters or fewer').optional(),
   bio: z.string().trim().max(300, 'Bio must be 300 characters or fewer').optional(),
+  department: z.string().trim().max(80, 'Department must be 80 characters or fewer').optional(),
+  location: z.string().trim().max(80, 'Location must be 80 characters or fewer').optional(),
+  website: z.string().trim().max(160, 'Website must be 160 characters or fewer').optional(),
+  skills: z.string().trim().max(200, 'Skills must be 200 characters or fewer').optional(),
 });

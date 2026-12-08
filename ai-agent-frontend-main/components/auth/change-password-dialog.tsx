@@ -16,10 +16,14 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useChangePassword } from '@/hooks/useAuth';
-import { changePasswordSchema, type ChangePasswordInput } from '@/lib/validations/auth';
+import {
+  changePasswordSchema,
+  setPasswordSchema,
+  type ChangePasswordInput,
+} from '@/lib/validations/auth';
 import { cn } from '@/lib/utils';
 
-const fields = [
+const allFields = [
   {
     name: 'currentPassword',
     label: 'Current password',
@@ -40,21 +44,45 @@ const fields = [
   },
 ] as const;
 
+type FormValues = {
+  currentPassword?: string;
+  newPassword: string;
+  confirmPassword: string;
+};
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** False for accounts created with Google sign-in that have not set a password yet. */
+  hasPassword?: boolean;
 };
 
-export function ChangePasswordDialog({ open, onOpenChange }: Props) {
+export function ChangePasswordDialog({ open, onOpenChange, hasPassword = true }: Props) {
+  return (
+    <ChangePasswordDialogInner
+      key={hasPassword ? 'change' : 'set'}
+      open={open}
+      onOpenChange={onOpenChange}
+      hasPassword={hasPassword}
+    />
+  );
+}
+
+function ChangePasswordDialogInner({ open, onOpenChange, hasPassword = true }: Props) {
   const changePassword = useChangePassword();
   const [visible, setVisible] = useState<Record<string, boolean>>({});
+  const schema = hasPassword ? changePasswordSchema : setPasswordSchema;
+  const fields = hasPassword ? allFields : allFields.slice(1);
+
   const {
     register,
     handleSubmit,
     control,
     reset,
     formState: { errors },
-  } = useForm<ChangePasswordInput>({ resolver: zodResolver(changePasswordSchema) });
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema) as never,
+  });
 
   const password = useWatch({ control, name: 'newPassword' }) ?? '';
   const rules = [
@@ -69,6 +97,14 @@ export function ChangePasswordDialog({ open, onOpenChange }: Props) {
     onOpenChange(false);
   }
 
+  function submit(values: FormValues) {
+    if (hasPassword) {
+      changePassword.mutate(values as ChangePasswordInput, { onSuccess: close });
+      return;
+    }
+    changePassword.mutate({ newPassword: values.newPassword }, { onSuccess: close });
+  }
+
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent className="sm:max-w-md">
@@ -77,18 +113,16 @@ export function ChangePasswordDialog({ open, onOpenChange }: Props) {
             <span className="flex size-8 items-center justify-center rounded-lg bg-brand-soft text-brand-1">
               <KeyRound className="size-4" />
             </span>
-            Change password
+            {hasPassword ? 'Change password' : 'Set a password'}
           </DialogTitle>
           <DialogDescription>
-            Confirm your current password, then choose a new one. You stay signed in.
+            {hasPassword
+              ? 'Confirm your current password, then choose a new one. You stay signed in.'
+              : 'Create a password so you can also sign in with your email and password.'}
           </DialogDescription>
         </DialogHeader>
 
-        <form
-          onSubmit={handleSubmit((values) => changePassword.mutate(values, { onSuccess: close }))}
-          noValidate
-          className="space-y-4"
-        >
+        <form onSubmit={handleSubmit(submit)} noValidate className="space-y-4">
           {fields.map((f) => {
             return (
               <div key={f.name} className="space-y-2">
@@ -151,7 +185,11 @@ export function ChangePasswordDialog({ open, onOpenChange }: Props) {
               className="bg-brand-gradient shadow-brand text-white hover:brightness-105"
               disabled={changePassword.isPending}
             >
-              {changePassword.isPending ? 'Updating…' : 'Update password'}
+              {changePassword.isPending
+                ? 'Saving…'
+                : hasPassword
+                  ? 'Update password'
+                  : 'Set password'}
             </Button>
           </DialogFooter>
         </form>

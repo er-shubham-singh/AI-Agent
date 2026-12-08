@@ -36,6 +36,7 @@ export interface VerifiedFirebaseUser {
   uid: string;
   email: string;
   name: string;
+  picture: string | null;
 }
 
 /**
@@ -103,5 +104,11 @@ export async function verifyFirebaseIdToken(
   const fallbackName = email.split('@')[0] || 'User';
   const name = (rawName.length >= 2 ? rawName : fallbackName.padEnd(2, '_')).slice(0, 80);
 
-  return { uid, email, name };
+  const rawPicture = typeof payload.picture === 'string' ? payload.picture.trim() : '';
+  const picture =
+    rawPicture && rawPicture.length <= 512 && /^https:\/\//i.test(rawPicture)
+      ? rawPicture
+      : null;
+
+  return { uid, email, name, picture };
 }

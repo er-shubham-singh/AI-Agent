@@ -34,7 +34,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
     throw HttpError.unauthorized('Session expired. Please sign in again.');
   }
 
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).select('+passwordHash');
   if (!user) throw HttpError.unauthorized();
 
   req.user = toPublicUser(user);

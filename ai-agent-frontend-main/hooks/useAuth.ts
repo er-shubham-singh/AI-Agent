@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import type {
-  ChangePasswordInput,
   ForgotPasswordInput,
   LoginInput,
   RegisterInput,
@@ -13,9 +12,8 @@ import type {
 } from '@/lib/validations/auth';
 import type { User } from '@/types/user';
 
-// Auth calls give up after 15s so a dead hotspot shows an error instead of a
-// button that spins forever.
-const AUTH_TIMEOUT_MS = 15_000;
+// Auth calls give up after 30s so Render cold starts or slow SMTP do not fail prematurely.
+const AUTH_TIMEOUT_MS = 30_000;
 
 /**
  * The pending full-page-load fallback, if there is one. It belongs to the
@@ -35,18 +33,26 @@ function clearDashboardFallback() {
  * the request hanging) a full page load finishes the job, so the user is never
  * left staring at a success message with nothing happening.
  */
-function goToDashboard(router: { replace: (href: string) => void }) {
-  router.replace('/dashboard');
+function navigateWithFallback(router: { replace: (href: string) => void }, target: string) {
+  const targetPath = target.split('?')[0];
+  router.replace(target);
   clearDashboardFallback();
   dashboardFallback = setTimeout(() => {
     dashboardFallback = undefined;
-    if (window.location.pathname !== '/dashboard') {
+    if (window.location.pathname !== targetPath) {
       // A full page load is the fallback when the router never commits, so
       // the session cookie is sent with a plain document request.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign('/dashboard');
+      window.location.assign(target);
     }
   }, 2500);
+}
+
+function goToDashboard(router: { replace: (href: string) => void }) {
+  navigateWithFallback(router, '/dashboard');
+}
+
+function goToProfileSetup(router: { replace: (href: string) => void }) {
+  navigateWithFallback(router, '/profile?welcome=1');
 }
 
 /**
@@ -93,8 +99,8 @@ export function useRegister() {
     },
     onSuccess: (user) => {
       queryClient.setQueryData(['me'], user);
-      toast.success('Account created — you are signed in.');
-      goToDashboard(router);
+      toast.success('Account created — complete your profile details or continue.');
+      goToProfileSetup(router);
     },
     onError: (e) => toast.error(getErrorMessage(e, 'Registration failed')),
   });
@@ -149,18 +155,24 @@ export function useLogout() {
 }
 
 export function useChangePassword() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: ChangePasswordInput) => {
+    mutationFn: async (data: { currentPassword?: string; newPassword: string }) => {
       await api.post(
         '/auth/change-password',
         {
-          currentPassword: data.currentPassword,
+          ...(data.currentPassword ? { currentPassword: data.currentPassword } : {}),
           newPassword: data.newPassword,
         },
         { timeout: AUTH_TIMEOUT_MS },
       );
     },
-    onSuccess: () => toast.success('Password updated. Use it the next time you sign in.'),
-    onError: (e) => toast.error(getErrorMessage(e, 'Could not change your password')),
+    onSuccess: () => {
+      queryClient.setQueryData<User>(['me'], (prev) =>
+        prev ? { ...prev, hasPassword: true } : prev,
+      );
+      toast.success('Password updated. Use it the next time you sign in.');
+    },
+    onError: (e) => toast.error(getErrorMessage(e, 'Could not update your password')),
   });
 }

@@ -37,8 +37,10 @@ export function buildResetUrl(token: string) {
  */
 export function buildMobileResetUrl(token: string) {
   if (!env.MOBILE_ORIGIN) return null;
-  // The scheme keeps its "//", so "bookmywarehouse://" becomes
-  // "bookmywarehouse://reset-password?token=...".
-  const origin = env.MOBILE_ORIGIN.trim().replace(/\/+$/, '');
+  // Require an explicit scheme (e.g. "bookmywarehouse://") so plain text/numbers
+  // cannot produce broken relative links in reset emails.
+  const raw = env.MOBILE_ORIGIN.trim();
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) return null;
+  const origin = raw.replace(/\/+$/, '');
   return `${origin}${origin.endsWith(':') ? '/' : ''}/reset-password?token=${token}`;
 }

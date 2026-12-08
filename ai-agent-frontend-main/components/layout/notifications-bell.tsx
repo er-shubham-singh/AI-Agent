@@ -2,16 +2,19 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Bell, Check, CheckCircle2, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, RotateCcw, ShieldAlert, UserPlus, XCircle } from 'lucide-react';
+import { AnimatedBellIcon } from '@/components/landing/animated-icons';
+import { useRoleRequests } from '@/hooks/useRoleRequests';
 import { useRuns } from '@/hooks/useRun';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/providers/auth-provider';
 import { cn } from '@/lib/utils';
 
 const READ_KEY = 'agent-platform:notifications-read';
 
 type Notice = {
   id: string;
-  kind: 'approval' | 'failure';
+  kind: 'approval' | 'failure' | 'completed' | 'role_request';
   title: string;
   subtitle: string;
   href: string;
@@ -88,10 +91,13 @@ function isToday(iso: string): boolean {
 }
 
 export function NotificationsBell() {
+  const { can } = useAuth();
   const { data, isLoading, isError, refetch } = useRuns();
+  const { requests: roleRequests } = useRoleRequests();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const readIds = useSyncExternalStore(subscribeReadIds, getReadIds, getServerReadIds);
+  const isAdmin = can('users:manage');
 
   const notices = useMemo<Notice[]>(() => {
     const runs = data ?? [];
@@ -115,10 +121,35 @@ export function NotificationsBell() {
         href: `/runs/${run.id}`,
         timestamp: run.finishedAt ?? run.startedAt,
       }));
-    return [...approvals, ...failures].sort(
+    const completedToday: Notice[] = runs
+      .filter(
+        (run) => run.status === 'completed' && isToday(run.finishedAt ?? run.startedAt),
+      )
+      .map((run) => ({
+        id: `${run.id}:completed`,
+        kind: 'completed',
+        title: run.workflowName,
+        subtitle: `${run.id} · run completed`,
+        href: `/runs/${run.id}`,
+        timestamp: run.finishedAt ?? run.startedAt,
+      }));
+    const roleNotices: Notice[] = isAdmin
+      ? roleRequests
+          .filter((req) => req.status === 'pending')
+          .map((req) => ({
+            id: `role:${req.id}`,
+            kind: 'role_request',
+            title: `${req.name} requested ${req.requestedRole}`,
+            subtitle: req.note ? req.note : `${req.email} · waiting for role review`,
+            href: '/settings',
+            timestamp: req.createdAt,
+          }))
+      : [];
+
+    return [...approvals, ...failures, ...roleNotices, ...completedToday].sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
     );
-  }, [data]);
+  }, [data, isAdmin, roleRequests]);
 
   const isRead = (id: string) => readIds.includes(id);
   const unreadCount = notices.filter((n) => !isRead(n.id)).length;
@@ -169,17 +200,24 @@ export function NotificationsBell() {
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          // Bigger tap target and an outlined, tinted surface on phones so the
-          // bell doesn't blend into the top bar next to the other icons.
-          'relative flex size-10 items-center justify-center rounded-lg border border-border/70 bg-muted/60 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-8 sm:rounded-md sm:border-transparent sm:bg-transparent',
+          'group relative flex size-9 items-center justify-center rounded-full border border-border/70 bg-muted/60 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:size-8 sm:border-transparent sm:bg-transparent',
           unreadCount > 0 &&
-            'border-amber-500/60 bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 sm:border-transparent sm:bg-transparent sm:text-foreground',
+            'border-amber-500/60 bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 sm:border-brand-1/20 sm:bg-brand-soft/60 sm:text-brand-1',
         )}
       >
-        <Bell className="size-5 sm:size-4" />
+        <AnimatedBellIcon active={unreadCount > 0} className="size-5 sm:size-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white ring-2 ring-card sm:-top-0.5 sm:-right-0.5">
-            {unreadCount > 9 ? '9+' : unreadCount}
+          <span
+            aria-label={`${unreadCount} unread notifications`}
+            className="bg-brand-gradient shadow-brand absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white ring-2 ring-background sm:-top-0.5 sm:-right-0.5"
+          >
+            <span
+              aria-hidden
+              className="bg-brand-1/60 absolute inset-0 animate-ping rounded-full opacity-55"
+            />
+            <span className="relative tabular-nums">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
           </span>
         )}
       </button>
@@ -191,7 +229,7 @@ export function NotificationsBell() {
           // On a phone the bell sits near the right edge, so a 20rem panel
           // anchored to it would run off the screen. Pin it to the viewport
           // there, and only anchor it to the bell from the small breakpoint up.
-          className="fixed inset-x-2 top-16 z-50 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-80"
+          className="fixed inset-x-2 top-16 z-50 overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-80"
         >
           <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
             <p className="text-sm font-medium">Notifications</p>
@@ -254,11 +292,16 @@ export function NotificationsBell() {
                   {group.items.map((notice) => {
                     const read = isRead(notice.id);
                     const approval = notice.kind === 'approval';
+                    const completed = notice.kind === 'completed';
+                    const roleRequest = notice.kind === 'role_request';
                     return (
                       <Link
                         key={notice.id}
                         href={notice.href}
-                        onClick={() => markRead(notice.id)}
+                        onClick={() => {
+                          markRead(notice.id);
+                          setOpen(false);
+                        }}
                         className={cn(
                           'flex items-start gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted',
                           !read && 'bg-muted/50',
@@ -269,11 +312,19 @@ export function NotificationsBell() {
                             'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md',
                             approval
                               ? 'bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400'
-                              : 'bg-destructive/10 text-destructive',
+                              : completed
+                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                : roleRequest
+                                  ? 'bg-brand-soft text-brand-1'
+                                  : 'bg-destructive/10 text-destructive',
                           )}
                         >
                           {approval ? (
                             <ShieldAlert className="size-3.5" />
+                          ) : completed ? (
+                            <CheckCircle2 className="size-3.5" />
+                          ) : roleRequest ? (
+                            <UserPlus className="size-3.5" />
                           ) : (
                             <XCircle className="size-3.5" />
                           )}

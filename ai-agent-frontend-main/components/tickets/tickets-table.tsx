@@ -3,8 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DataTable } from '@/components/shared/data-table';
-import { FilterBar, type FilterChip } from '@/components/shared/filter-bar';
-import { FilterSelect } from '@/components/shared/filter-select';
+import type { FilterChip } from '@/components/shared/filter-bar';
+import {
+  FilterDrawerTrigger,
+  FilterPillStrip,
+  type FilterDrawerSection,
+  type QuickFilterOption,
+} from '@/components/shared/table-filter-bar';
 import { SuggestionChips } from '@/components/shared/suggestion-chips';
 import { useTickets } from '@/hooks/useTickets';
 import { Eraser, Plus } from 'lucide-react';
@@ -115,32 +120,87 @@ export function TicketsTable() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastPage, page]);
 
-  const chips: FilterChip[] = [];
-  if (status !== 'all')
-    chips.push({
-      id: 'status',
-      label: `Status: ${status}`,
-      onRemove: () => setParams({ status: 'all' }),
-    });
+  const secondaryChips: FilterChip[] = [];
   if (priority !== 'all')
-    chips.push({
+    secondaryChips.push({
       id: 'priority',
       label: `Priority: ${priority}`,
       onRemove: () => setParams({ priority: 'all' }),
     });
   if (agent !== 'all')
-    chips.push({
+    secondaryChips.push({
       id: 'agent',
       label: `Agent: ${agent}`,
       onRemove: () => setParams({ agent: 'all' }),
     });
   if (range !== 'all')
-    chips.push({
+    secondaryChips.push({
       id: 'range',
       label: rangeLabels[range],
       onRemove: () => setParams({ range: 'all' }),
     });
-  if (search) chips.push({ id: 'q', label: `“${search}”`, onRemove: clearSearch });
+  if (search) secondaryChips.push({ id: 'q', label: `“${search}”`, onRemove: clearSearch });
+
+  const hasFilters =
+    status !== 'all' ||
+    priority !== 'all' ||
+    agent !== 'all' ||
+    range !== 'all' ||
+    search.length > 0;
+
+  const activeFilterCount =
+    (status !== 'all' ? 1 : 0) +
+    (priority !== 'all' ? 1 : 0) +
+    (agent !== 'all' ? 1 : 0) +
+    (range !== 'all' ? 1 : 0) +
+    (search.trim() ? 1 : 0);
+
+  const quickStatusOptions: QuickFilterOption[] = [
+    { id: 'all', label: 'All' },
+    ...ticketStatuses.map((s) => ({ id: s, label: s })),
+  ];
+
+  const filterSections: FilterDrawerSection[] = [
+    {
+      id: 'status',
+      title: 'Status',
+      value: status,
+      options: [
+        { value: 'all', label: 'All statuses' },
+        ...ticketStatuses.map((s) => ({ value: s, label: s })),
+      ],
+    },
+    {
+      id: 'priority',
+      title: 'Priority',
+      value: priority,
+      options: [
+        { value: 'all', label: 'All priorities' },
+        ...ticketPriorities.map((p) => ({ value: p, label: p })),
+      ],
+    },
+    {
+      id: 'agent',
+      title: 'Assigned agent',
+      value: agent,
+      options: [
+        { value: 'all', label: 'All agents' },
+        ...agents.map((a) => ({ value: a, label: a })),
+      ],
+    },
+    {
+      id: 'range',
+      title: 'Time range',
+      value: range,
+      options: ticketRanges.map((r) => ({ value: r, label: rangeLabels[r] })),
+    },
+  ];
+
+  const resetAllFilters = () => {
+    setSearchDraft('');
+    committedSearch.current = '';
+    router.replace(pathname, { scroll: false });
+  };
 
   return (
     <>
@@ -170,15 +230,12 @@ export function TicketsTable() {
         emptyAction={
           <SuggestionChips
             suggestions={[
-              ...(chips.length > 0 || searchDraft
+              ...(hasFilters || searchDraft
                 ? [
                     {
                       label: 'Clear search & filters',
                       icon: Eraser,
-                      onClick: () => {
-                        setSearchDraft('');
-                        router.replace(pathname, { scroll: false });
-                      },
+                      onClick: resetAllFilters,
                     },
                   ]
                 : []),
@@ -188,39 +245,32 @@ export function TicketsTable() {
         }
         onRowClick={(ticket) => setSelectedId(ticket.id)}
         toolbar={
-          <FilterBar
-            chips={chips}
-            onClearAll={() => {
-              setSearchDraft('');
-              router.replace(pathname, { scroll: false });
+          <FilterDrawerTrigger
+            sections={filterSections}
+            search={searchDraft}
+            searchPlaceholder="Search tickets…"
+            activeCount={activeFilterCount}
+            onApply={(values, nextSearch) => {
+              setSearchDraft(nextSearch);
+              committedSearch.current = nextSearch;
+              setParams({
+                status: values.status ?? 'all',
+                priority: values.priority ?? 'all',
+                agent: values.agent ?? 'all',
+                range: values.range ?? 'all',
+                q: nextSearch,
+              });
             }}
-          >
-            <FilterSelect
-              label="Statuses"
-              value={status}
-              onChange={(v) => setParams({ status: v })}
-              options={ticketStatuses}
-            />
-            <FilterSelect
-              label="Priorities"
-              value={priority}
-              onChange={(v) => setParams({ priority: v })}
-              options={ticketPriorities}
-            />
-            <FilterSelect
-              label="Agents"
-              value={agent}
-              onChange={(v) => setParams({ agent: v })}
-              options={agents}
-            />
-            <FilterSelect
-              label="Dates"
-              value={range}
-              onChange={(v) => setParams({ range: v })}
-              options={ticketRanges.filter((r) => r !== 'all')}
-              allLabel={rangeLabels.all}
-            />
-          </FilterBar>
+            onReset={resetAllFilters}
+          />
+        }
+        quickFilters={
+          <FilterPillStrip
+            options={quickStatusOptions}
+            value={status}
+            onChange={(nextStatus) => setParams({ status: nextStatus })}
+            chips={secondaryChips}
+          />
         }
       />
       <TicketDrawer ticketId={selectedId} onClose={() => setSelectedId(null)} />

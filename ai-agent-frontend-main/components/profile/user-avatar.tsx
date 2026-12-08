@@ -45,6 +45,7 @@ export function UserAvatar({ name, avatarUrl, className, size = 40 }: Props) {
       width={size}
       height={size}
       unoptimized
+      referrerPolicy="no-referrer"
       onError={() => setFailed(src)}
       className={cn('shrink-0 rounded-full object-cover', className)}
     />

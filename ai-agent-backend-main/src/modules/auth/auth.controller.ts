@@ -37,6 +37,7 @@ export const register: RequestHandler = async (req, res) => {
     name,
     email,
     passwordHash: await hashPassword(password),
+    hasPassword: true,
     role: 'viewer',
   });
 
@@ -86,13 +87,19 @@ export const firebaseLogin: RequestHandler = async (req, res) => {
 
   let user = await User.findOne({
     $or: [{ firebaseUid: verified.uid }, { email: verified.email }],
-  });
+  }).select('+passwordHash');
 
   if (user) {
+    let dirty = false;
     if (!user.firebaseUid) {
       user.firebaseUid = verified.uid;
-      await user.save();
+      dirty = true;
     }
+    if (!user.avatarFileId && verified.picture && user.externalAvatarUrl !== verified.picture) {
+      user.externalAvatarUrl = verified.picture;
+      dirty = true;
+    }
+    if (dirty) await user.save();
   } else {
     // Public Google sign-ups always start as viewers, just like email sign-ups.
     user = await User.create({
@@ -100,6 +107,8 @@ export const firebaseLogin: RequestHandler = async (req, res) => {
       email: verified.email,
       firebaseUid: verified.uid,
       authProvider: 'google',
+      hasPassword: false,
+      externalAvatarUrl: verified.picture ?? undefined,
       role: 'viewer',
     });
   }
@@ -122,22 +131,24 @@ export const changePassword: RequestHandler = async (req, res) => {
 
   const user = await User.findById(req.user?.id).select('+passwordHash');
   if (!user) throw HttpError.unauthorized();
-  if (!user.passwordHash) {
-    throw HttpError.badRequest(
-      'This account uses Google sign-in and has no password yet. Use Forgot password to set one.',
-    );
-  }
 
-  // Always run a comparison so a wrong password is not answered any faster.
-  const valid = await verifyPassword(currentPassword, user.passwordHash);
-  // 400, not 401: a 401 makes the frontend treat the session as expired and sign the user out.
-  if (!valid) throw HttpError.badRequest('Current password is incorrect');
+  if (user.passwordHash) {
+    if (!currentPassword) {
+      throw HttpError.badRequest('Current password is required');
+    }
 
-  if (await verifyPassword(newPassword, user.passwordHash)) {
-    throw HttpError.badRequest('New password must be different from the current one');
+    // Always run a comparison so a wrong password is not answered any faster.
+    const valid = await verifyPassword(currentPassword, user.passwordHash);
+    // 400, not 401: a 401 makes the frontend treat the session as expired and sign the user out.
+    if (!valid) throw HttpError.badRequest('Current password is incorrect');
+
+    if (await verifyPassword(newPassword, user.passwordHash)) {
+      throw HttpError.badRequest('New password must be different from the current one');
+    }
   }
 
   user.passwordHash = await hashPassword(newPassword);
+  user.hasPassword = true;
   await user.save();
 
   res.status(204).end();
@@ -184,18 +195,27 @@ export const forgotPassword: RequestHandler = async (req, res) => {
         })
         .catch((err) => logger.error({ err, userId: String(user._id) }, 'Password reset email failed'));
     } else {
-      // Local development: wait for the result, and show the link so the flow works without a mailbox.
-      emailed = await sendMail(mail);
+      // Local development: race mail sending against a 5s cap so slow/blocked SMTP
+      // never stalls the request past the client timeout; always return resetUrl.
+      emailed = await Promise.race([
+        sendMail(mail),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 5_000)),
+      ]);
       if (!emailed) console.warn(`[password-reset] No email sent to ${email}. Reset link: ${resetUrl}`);
     }
   }
 
-  // Outside production the link comes back in the response, so the flow can be
-  // tested without a mailbox. In production the answer is always the same, so
-  // it cannot be used to find out who is registered.
+  // Outside production, return the link only when email delivery did not succeed,
+  // so local testing without a mailbox works while real emailed tokens stay private.
   res.status(202).json({
     ok: true,
-    ...(isProd ? {} : { resetUrl: resetUrl ?? null, mobileResetUrl, emailed }),
+    ...(isProd
+      ? {}
+      : {
+          resetUrl: emailed ? null : (resetUrl ?? null),
+          mobileResetUrl: emailed ? null : mobileResetUrl,
+          emailed,
+        }),
   });
 };
 
@@ -229,6 +249,7 @@ export const resetPassword: RequestHandler = async (req, res) => {
 
   try {
     user.passwordHash = await hashPassword(password);
+    user.hasPassword = true;
     await user.save();
   } catch (err) {
     // The password was not stored, so the link is still good.

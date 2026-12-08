@@ -118,7 +118,7 @@ export function UserMenu() {
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-muted"
             >
               <KeyRound className="size-4 text-muted-foreground" />
-              Change password
+              {user.hasPassword === false ? 'Set a password' : 'Change password'}
             </button>
             <button
               type="button"
@@ -147,7 +147,11 @@ export function UserMenu() {
         </div>
       )}
 
-      <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+      <ChangePasswordDialog
+        open={passwordOpen}
+        onOpenChange={setPasswordOpen}
+        hasPassword={user.hasPassword !== false}
+      />
       <RequestRoleDialog open={requestOpen} onOpenChange={setRequestOpen} />
     </div>
   );

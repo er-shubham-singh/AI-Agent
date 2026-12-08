@@ -12,9 +12,8 @@ import {
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ChevronsUpDown, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -58,7 +57,8 @@ type DataTableProps<TData, TValue> = {
   pageSize?: number;
   /** Server-side mode: the table shows the rows it is given and never filters or pages them itself. */
   serverPagination?: ServerPagination;
-  toolbar?: React.ReactNode; // extra filters/buttons rendered next to the search box
+  toolbar?: React.ReactNode; // extra controls rendered alongside the search bar (e.g. Filters drawer trigger)
+  quickFilters?: React.ReactNode; // horizontal pill strip rendered directly under the search row
   onRowClick?: (row: TData) => void;
 };
 
@@ -78,6 +78,7 @@ export function DataTable<TData, TValue>({
   pageSize = 10,
   serverPagination,
   toolbar,
+  quickFilters,
   onRowClick,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -138,22 +139,49 @@ export function DataTable<TData, TValue>({
     <div className="space-y-4">
       {/* The search box and filters stay pinned while the list scrolls, so they
           are always reachable without scrolling back up. */}
-      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-2 bg-background/90 px-4 py-2 backdrop-blur md:-mx-6 md:px-6">
-        <div className="relative w-full max-w-sm">
-          <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="pl-8"
-            aria-label="Search table"
-          />
+      <div className="sticky top-0 z-20 -mx-4 space-y-2.5 bg-background/90 px-4 py-2.5 backdrop-blur-md md:-mx-6 md:px-6">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-brand-1" />
+            <input
+              type="text"
+              value={globalFilter}
+              onChange={(e) => setGlobalFilter(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label="Search table"
+              className="glass-card h-10 w-full rounded-full pr-9 pl-10 text-xs text-foreground placeholder:text-muted-foreground focus:border-brand-1/50 focus:ring-2 focus:ring-brand-1/20 focus:outline-none sm:text-sm"
+            />
+            {globalFilter && (
+              <button
+                type="button"
+                onClick={() => setGlobalFilter('')}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            {!isLoading && (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                Showing <span className="font-semibold text-foreground">{rows.length}</span> of{' '}
+                {resultCount}
+              </span>
+            )}
+            {toolbar}
+          </div>
         </div>
-        {toolbar}
+
+        {quickFilters}
       </div>
 
       <div
-        className={cn('rounded-md border transition-opacity', isFetching && !isLoading && 'opacity-60')}
+        className={cn(
+          'glass-card overflow-hidden rounded-2xl transition-opacity',
+          isFetching && !isLoading && 'opacity-60',
+        )}
         aria-busy={isFetching ? true : undefined}
       >
         <Table>
@@ -211,10 +239,22 @@ export function DataTable<TData, TValue>({
           <span>
             Page {currentPage} of {Math.max(pageCount, 1)}
           </span>
-          <Button variant="outline" size="sm" onClick={goPrevious} disabled={!canPrevious}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={goPrevious}
+            disabled={!canPrevious}
+            className="rounded-full"
+          >
             Previous
           </Button>
-          <Button variant="outline" size="sm" onClick={goNext} disabled={!canNext}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={goNext}
+            disabled={!canNext}
+            className="rounded-full"
+          >
             Next
           </Button>
         </div>

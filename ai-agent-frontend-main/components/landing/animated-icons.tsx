@@ -787,3 +787,50 @@ export function AnimatedBookIcon({ className = 'size-5' }: IconProps) {
     </svg>
   );
 }
+
+/** Bell icon with internal swinging bell body, clapper, and active wave pulses (no outer zoom). */
+export function AnimatedBellIcon({
+  className = 'size-5',
+  active = false,
+}: IconProps & { active?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn(className)}
+      aria-hidden="true"
+    >
+      <path
+        d="M5.2 9.2C4.2 10.6 3.7 12.2 3.7 13.9M22.8 9.2C23.8 10.6 24.3 12.2 24.3 13.9"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        className={active ? 'animate-bell-wave' : 'opacity-0 transition-opacity group-hover:opacity-60'}
+      />
+      <g className={active ? 'animate-bell-ring' : 'animate-bell-ring-subtle'}>
+        <path
+          d="M14 4.2V5.4"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <path
+          d="M8.5 12.2C8.5 9.1 10.9 6.6 14 6.6C17.1 6.6 19.5 9.1 19.5 12.2V16.4L21.3 18.8C21.6 19.2 21.3 19.8 20.8 19.8H7.2C6.7 19.8 6.4 19.2 6.7 18.8L8.5 16.4V12.2Z"
+          fill="currentColor"
+          fillOpacity={active ? '0.18' : '0.1'}
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M11.8 21.6C12.2 22.8 13.1 23.4 14 23.4C14.9 23.4 15.8 22.8 16.2 21.6"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          className={active ? 'animate-bell-clapper' : 'animate-bell-clapper-subtle'}
+        />
+      </g>
+    </svg>
+  );
+}

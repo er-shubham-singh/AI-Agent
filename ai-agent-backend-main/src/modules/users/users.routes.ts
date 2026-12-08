@@ -6,9 +6,12 @@ import { objectIdParam } from '../../utils/params';
 import { uploadSingleAvatar } from './avatar.upload';
 import {
   getAvatar,
+  getCover,
   removeAvatar,
+  removeCover,
   updateProfile,
   uploadAvatar,
+  uploadCover,
 } from './profile.controller';
 import { roles, toPublicUser, User } from './user.model';
 
@@ -20,9 +23,12 @@ usersRouter.use(authenticate);
 usersRouter.patch('/me', updateProfile);
 usersRouter.post('/me/avatar', uploadSingleAvatar, uploadAvatar);
 usersRouter.delete('/me/avatar', removeAvatar);
+usersRouter.post('/me/cover', uploadSingleAvatar, uploadCover);
+usersRouter.delete('/me/cover', removeCover);
 // The picture is shown in the sidebar and in the admin user list, so any
 // signed-in user can fetch it.
 usersRouter.get('/:id/avatar', getAvatar);
+usersRouter.get('/:id/cover', getCover);
 
 // Everything below requires an admin.
 usersRouter.use(requirePermission('users:manage'));

@@ -2,18 +2,22 @@
 
 import Link from 'next/link';
 import {
-  Activity,
   ArrowRight,
   ArrowUpRight,
-  FileSearch,
   Inbox,
   Play,
   Rocket,
-  ShieldAlert,
   Ticket,
-  TrendingUp,
   Workflow as WorkflowIcon,
 } from 'lucide-react';
+import {
+  AnimatedActivityIcon,
+  AnimatedGaugeIcon,
+  AnimatedInboxIcon,
+  AnimatedScanIcon,
+  AnimatedShieldIcon,
+  AnimatedWorkflowIcon,
+} from '@/components/landing/animated-icons';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -53,11 +57,11 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className={className}>
+    <Card className={cn('glass-card relative overflow-hidden rounded-2xl', className)}>
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-brand-soft text-brand-1">
+            <span className="flex size-7 items-center justify-center rounded-lg border border-brand-1/20 bg-brand-soft text-brand-1">
               <Icon className="size-3.5" />
             </span>
             {title}
@@ -90,13 +94,13 @@ export function DashboardOverview() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="animate-fade-up delay-100 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label="Open tickets"
           loading={tickets.isLoading}
           value={t?.open ?? null}
           hint={t ? `${t.urgentOpen} urgent · ${t.total} total` : undefined}
-          icon={Ticket}
+          icon={AnimatedInboxIcon}
           tone="brand"
           href="/tickets"
         />
@@ -105,7 +109,7 @@ export function DashboardOverview() {
           loading={runs.isLoading}
           value={r?.active ?? null}
           hint={r ? `${r.awaitingApproval.length} awaiting approval` : undefined}
-          icon={Activity}
+          icon={AnimatedActivityIcon}
           tone="sky"
           href="/runs"
         />
@@ -118,7 +122,7 @@ export function DashboardOverview() {
               ? `Avg. duration ${r.avgSeconds}s · ${r.total} runs`
               : 'No finished runs yet'
           }
-          icon={TrendingUp}
+          icon={AnimatedGaugeIcon}
           tone="emerald"
           href="/runs"
         />
@@ -127,19 +131,19 @@ export function DashboardOverview() {
           loading={extractions.isLoading}
           value={e?.completed ?? null}
           hint={e ? `${e.fieldsExtracted} fields · ${e.inProgress} processing` : undefined}
-          icon={FileSearch}
+          icon={AnimatedScanIcon}
           tone="amber"
           href="/extractions"
         />
       </div>
 
       {r && r.awaitingApproval.length > 0 && (
-        <Card className="relative overflow-hidden border-amber-300/80 bg-linear-to-br from-amber-50 to-card dark:border-amber-800/70 dark:from-amber-950/30">
+        <Card className="animate-fade-up delay-200 relative overflow-hidden rounded-2xl border-amber-300/80 bg-linear-to-br from-amber-50/90 to-card/90 backdrop-blur-md dark:border-amber-800/70 dark:from-amber-950/35">
           <div aria-hidden className="absolute inset-y-0 left-0 w-1 bg-amber-400" />
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                <ShieldAlert className="size-4" />
+              <span className="flex size-7 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <AnimatedShieldIcon className="size-4" />
               </span>
               Needs your approval
             </CardTitle>
@@ -155,7 +159,7 @@ export function DashboardOverview() {
             {r.awaitingApproval.map((run) => (
               <div
                 key={run.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-3 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/75 px-3 py-2.5 backdrop-blur-sm"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{run.workflowName}</p>
@@ -167,7 +171,7 @@ export function DashboardOverview() {
                   href={`/runs/${run.id}`}
                   className={cn(
                     buttonVariants({ size: 'sm' }),
-                    'bg-amber-600 text-white hover:bg-amber-600/90',
+                    'btn-sheen rounded-full bg-amber-600 px-3.5 text-white hover:bg-amber-600/90',
                   )}
                 >
                   Review
@@ -179,12 +183,12 @@ export function DashboardOverview() {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="animate-fade-up delay-200 grid gap-4 lg:grid-cols-3">
         <ChartCard
           className="lg:col-span-2"
           title="Tickets by status"
           description="Every request currently in the support queue."
-          icon={Ticket}
+          icon={AnimatedInboxIcon}
           loading={tickets.isLoading}
           action={
             <Link
@@ -215,12 +219,12 @@ export function DashboardOverview() {
         <OnboardingChecklist />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="animate-fade-up delay-300 grid gap-4 lg:grid-cols-3">
         <ChartCard
           className="lg:col-span-2"
           title="Runs per day"
           description="Completed, in-progress, and failed workflow runs."
-          icon={Activity}
+          icon={AnimatedActivityIcon}
           loading={runs.isLoading}
           action={
             <Link
@@ -242,7 +246,10 @@ export function DashboardOverview() {
                 Start a workflow and its execution history will appear here.
               </p>
               {can('workflows:run') && (
-                <Link href="/workflows" className={cn(buttonVariants({ size: 'sm' }), 'mt-1')}>
+                <Link
+                  href="/workflows"
+                  className={cn(buttonVariants({ size: 'sm' }), 'btn-sheen mt-1 rounded-full px-4')}
+                >
                   <Play className="size-3.5" />
                   Go to workflows
                 </Link>
@@ -251,11 +258,11 @@ export function DashboardOverview() {
           )}
         </ChartCard>
 
-        <Card>
+        <Card className="glass-card rounded-2xl">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-brand-soft text-brand-1">
-                <TrendingUp className="size-3.5" />
+              <span className="flex size-7 items-center justify-center rounded-lg border border-brand-1/20 bg-brand-soft text-brand-1">
+                <AnimatedGaugeIcon className="size-3.5" />
               </span>
               Priority mix
             </CardTitle>
@@ -277,10 +284,15 @@ export function DashboardOverview() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="animate-fade-up delay-300 grid gap-4 lg:grid-cols-3">
+        <Card className="glass-card rounded-2xl lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Recent runs</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <span className="flex size-7 items-center justify-center rounded-lg border border-brand-1/20 bg-brand-soft text-brand-1">
+                <AnimatedActivityIcon className="size-3.5" />
+              </span>
+              Recent runs
+            </CardTitle>
             <Link
               href="/runs"
               className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1')}
@@ -293,17 +305,17 @@ export function DashboardOverview() {
             {runs.isLoading ? (
               <Skeleton className="h-40 w-full" />
             ) : r && r.recent.length > 0 ? (
-              <ul className="divide-y">
+              <ul className="divide-y divide-border/60">
                 {r.recent.map((run) => {
                   const done = run.steps.filter((step) => step.status === 'completed').length;
                   return (
                     <li key={run.id}>
                       <Link
                         href={`/runs/${run.id}`}
-                        className="group flex items-center gap-3 py-2.5 text-sm transition-colors hover:bg-muted/40"
+                        className="group flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-muted/40"
                       >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-hover:bg-brand-soft group-hover:text-brand-1">
-                          <Activity className="size-3.5" />
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/50 bg-muted/70 text-muted-foreground transition-colors group-hover:border-brand-1/20 group-hover:bg-brand-soft group-hover:text-brand-1">
+                          <AnimatedActivityIcon className="size-3.5" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{run.workflowName}</span>
@@ -340,11 +352,11 @@ export function DashboardOverview() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="glass-card rounded-2xl">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-brand-soft text-brand-1">
-                <WorkflowIcon className="size-3.5" />
+              <span className="flex size-7 items-center justify-center rounded-lg border border-brand-1/20 bg-brand-soft text-brand-1">
+                <AnimatedWorkflowIcon className="size-3.5" />
               </span>
               Workflows
             </CardTitle>
@@ -363,7 +375,10 @@ export function DashboardOverview() {
                 action={
                   <Link
                     href="/workflows"
-                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'gap-1')}
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'gap-1 rounded-full',
+                    )}
                   >
                     Go to workflows
                     <ArrowRight className="size-3" />
@@ -379,18 +394,21 @@ export function DashboardOverview() {
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg bg-muted/60 px-2.5 py-2">
+                  <div className="rounded-xl border border-border/50 bg-background/60 px-2.5 py-2 backdrop-blur-xs">
                     <p className="font-medium">{pausedWorkflows ?? 0}</p>
                     <p className="text-[11px] text-muted-foreground">paused</p>
                   </div>
-                  <div className="rounded-lg bg-muted/60 px-2.5 py-2">
+                  <div className="rounded-xl border border-border/50 bg-background/60 px-2.5 py-2 backdrop-blur-xs">
                     <p className="font-medium">{draftWorkflows ?? 0}</p>
                     <p className="text-[11px] text-muted-foreground">drafts</p>
                   </div>
                 </div>
                 <Link
                   href="/workflows"
-                  className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full gap-1')}
+                  className={cn(
+                    buttonVariants({ variant: 'outline', size: 'sm' }),
+                    'w-full gap-1 rounded-full bg-background/60 backdrop-blur-xs',
+                  )}
                 >
                   Manage workflows
                   <ArrowRight className="size-3" />

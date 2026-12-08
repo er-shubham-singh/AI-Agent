@@ -208,7 +208,7 @@ export function AssistantChat() {
           aria-label="Platform assistant"
           // The panel floats above the bottom of the screen, clear of the table
           // pagination row, so "Next" is never hidden behind it.
-          className="fixed right-4 bottom-40 z-50 flex h-[24rem] max-h-[calc(100dvh-14rem)] w-[calc(100vw-2rem)] max-w-96 flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:right-6"
+          className="fixed right-4 bottom-36 z-50 flex h-[24rem] max-h-[calc(100dvh-14rem)] w-[calc(100vw-2rem)] max-w-96 flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:right-6 md:bottom-24"
         >
           <header className="flex items-center gap-2.5 border-b bg-linear-to-r from-brand-soft to-card px-3 py-2.5">
             <span className="bg-brand-gradient shadow-brand flex size-8 shrink-0 items-center justify-center rounded-lg text-white">
@@ -318,7 +318,7 @@ export function AssistantChat() {
           aria-label="Open platform assistant"
           aria-expanded={false}
           onClick={() => setOpen(true)}
-          className="bg-brand-gradient shadow-brand fixed right-4 bottom-4 z-50 flex size-12 items-center justify-center rounded-full text-white transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-105 sm:right-6"
+          className="bg-brand-gradient shadow-brand fixed right-4 bottom-20 z-50 flex size-12 items-center justify-center rounded-full text-white transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-105 sm:right-6 md:bottom-6"
         >
           <MessageSquare className="size-5" />
         </button>

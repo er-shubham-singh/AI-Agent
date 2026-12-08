@@ -5,6 +5,7 @@ import {
   MessageSquare,
   Settings,
   Ticket,
+  UserRound,
   Workflow,
   type LucideIcon,
 } from 'lucide-react';
@@ -35,6 +36,13 @@ export const navItems: NavItem[] = [
     icon: MessageSquare,
     group: 'Workspace',
     description: 'Ask your workspace anything. The assistant reads the live data before it answers.',
+  },
+  {
+    href: '/profile',
+    label: 'Profile',
+    icon: UserRound,
+    group: 'Workspace',
+    description: 'Upload photos and customize your personal details and workspace bio.',
   },
   {
     href: '/tickets',

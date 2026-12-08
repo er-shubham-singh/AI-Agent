@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  devIndicators: false,
   async rewrites() {
     // The browser only ever talks to this app. Next forwards /api to the
     // backend, so the session cookie is set on the same host as the app and

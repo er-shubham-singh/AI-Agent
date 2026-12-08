@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
+import { AnimatedOrbitIcon } from '@/components/landing/animated-icons';
 import { SidebarNav } from './sidebar-nav';
 import { SidebarUser } from './sidebar-user';
 
@@ -7,22 +8,34 @@ export function Sidebar() {
   return (
     <aside
       data-tour="sidebar"
-      className="hidden w-64 shrink-0 flex-col border-r bg-sidebar md:flex"
+      className="relative hidden w-64 shrink-0 flex-col border-r border-border/80 bg-sidebar/90 backdrop-blur-xl md:flex"
     >
-      <div className="flex h-16 shrink-0 items-center border-b px-4">
-        <Link href="/dashboard" aria-label="Nexora.ai dashboard">
-          <Logo markClassName="size-8 rounded-lg" />
+      <div className="flex h-14 shrink-0 items-center border-b border-border/80 px-4">
+        <Link
+          href="/dashboard"
+          aria-label="Nexora.ai dashboard"
+          className="transition-transform duration-200 hover:scale-[1.02]"
+        >
+          <Logo markClassName="size-8 rounded-full" />
         </Link>
       </div>
 
       <div className="px-3 pt-3">
-        <div className="flex items-center justify-between gap-2 rounded-lg border bg-card/70 px-2.5 py-2">
-          <div className="min-w-0">
-            <p className="truncate text-[11px] font-medium">Operations workspace</p>
-            <p className="truncate text-[10px] text-muted-foreground">Supervised automation</p>
+        <div className="glass-card flex items-center justify-between gap-2 rounded-xl px-3 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-1">
+              <AnimatedOrbitIcon className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold">Operations room</p>
+              <p className="truncate text-[10px] text-muted-foreground">Supervised AI</p>
+            </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-            <span className="size-1.5 rounded-full bg-emerald-500" />
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="relative flex size-1.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+              <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+            </span>
             Live
           </span>
         </div>

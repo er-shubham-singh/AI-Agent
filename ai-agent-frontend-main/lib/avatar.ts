@@ -1,8 +1,9 @@
 import { API_BASE } from './api-base';
 
-/** The picture the user uploaded, as a URL the browser can load. */
+/** The picture the user uploaded or linked via Google, as a browser-loadable URL. */
 export function pictureSrc(avatarUrl: string | null | undefined) {
   if (!avatarUrl) return null;
+  if (/^https?:\/\//i.test(avatarUrl) || avatarUrl.startsWith('blob:')) return avatarUrl;
   return `${API_BASE}${avatarUrl}`;
 }
 

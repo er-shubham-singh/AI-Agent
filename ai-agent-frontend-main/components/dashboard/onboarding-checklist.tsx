@@ -14,6 +14,7 @@ import {
   Workflow,
   X,
 } from 'lucide-react';
+import { AnimatedSparklesIcon } from '@/components/landing/animated-icons';
 import { fireConfetti } from '@/components/shared/confetti';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useExtractions } from '@/hooks/useExtractions';
@@ -116,12 +117,12 @@ export function OnboardingChecklist() {
   if (dismissed) return null;
 
   return (
-    <Card className="relative h-full overflow-hidden">
+    <Card className="glass-card relative h-full overflow-hidden rounded-2xl">
       <div aria-hidden className="bg-brand-gradient absolute inset-x-0 top-0 h-0.5" />
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="size-4 text-brand-1" />
+            <AnimatedSparklesIcon className="size-4 text-brand-1" />
             Getting started
           </CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -140,11 +141,16 @@ export function OnboardingChecklist() {
         </button>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="h-2 overflow-hidden rounded-full bg-muted/80 p-0.5">
           <div
-            className="bg-brand-gradient h-full rounded-full transition-all duration-500"
+            className="bg-brand-gradient relative h-full overflow-hidden rounded-full transition-all duration-500"
             style={{ width: `${percent}%` }}
-          />
+          >
+            <span
+              aria-hidden
+              className="animate-packet-flow pointer-events-none absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+            />
+          </div>
         </div>
 
         <ul className="space-y-1">
@@ -209,7 +215,7 @@ export function OnboardingChecklist() {
           <button
             type="button"
             onClick={() => setTourOpen(true)}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-brand-1/20 bg-brand-soft px-3 py-2 text-xs font-medium text-brand-1 transition-colors hover:brightness-[0.98]"
+            className="flex items-center justify-center gap-1.5 rounded-full border border-brand-1/20 bg-brand-soft px-3 py-2 text-xs font-medium text-brand-1 transition-all hover:brightness-[0.98]"
           >
             <Route className="size-3.5" />
             Take the tour
@@ -217,7 +223,7 @@ export function OnboardingChecklist() {
           {can('workflows:run') && (
             <Link
               href="/workflows"
-              className="flex items-center justify-center gap-1.5 rounded-lg border bg-card px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
+              className="flex items-center justify-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-colors hover:bg-muted"
             >
               <Play className="size-3.5" />
               Start your first run

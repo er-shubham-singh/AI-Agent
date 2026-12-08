@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CircleHelp, Menu, Search } from 'lucide-react';
+import { CircleHelp, Menu } from 'lucide-react';
 import { AssistantChat } from '@/components/chat/assistant-chat';
 import { RoleRequestEntry } from '@/components/auth/request-role';
 import { Button } from '@/components/ui/button';
@@ -43,13 +43,16 @@ function resolvePage(pathname: string) {
 export function Topbar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const setCommandOpen = useUiStore((s) => s.setCommandOpen);
   const setHelpOpen = useUiStore((s) => s.setHelpOpen);
   const page = resolvePage(pathname);
 
   return (
     <>
-      <header className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card/70 px-3 backdrop-blur sm:px-4">
+      <header className="glass relative z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/80 px-3 sm:px-4">
+        <span
+          aria-hidden
+          className="bg-brand-gradient pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-35"
+        />
         <div className="flex min-w-0 items-center gap-2">
           <Button
             variant="ghost"
@@ -74,19 +77,9 @@ export function Topbar() {
 
         <div className="flex items-center gap-1">
           <CommandPaletteTrigger />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="md:hidden"
-            aria-label="Search"
-            onClick={() => setCommandOpen(true)}
-          >
-            <Search className="size-4" />
-          </Button>
 
-          {/* Available on every screen size: on a phone it is an icon. */}
-          <RoleRequestEntry className="hidden sm:inline-flex" />
-          <RoleRequestEntry className="sm:hidden" compact />
+          {/* Shown in the top bar on md+; mobile uses the bottom footer & account menu. */}
+          <RoleRequestEntry className="hidden md:inline-flex" />
 
           <Button
             variant="ghost"
@@ -94,13 +87,15 @@ export function Topbar() {
             aria-label="Open platform guide"
             title="Platform guide"
             onClick={() => setHelpOpen(true)}
-            className="hidden sm:inline-flex"
+            className="hidden md:inline-flex"
           >
             <CircleHelp className="size-4" />
           </Button>
 
           <NotificationsBell />
-          <ThemeToggle />
+          <span className="hidden md:inline-flex">
+            <ThemeToggle />
+          </span>
           <UserMenu />
         </div>
       </header>

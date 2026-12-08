@@ -9,14 +9,15 @@ import { toPublicUser, User } from './user.model';
 
 /** Loads the signed-in user as a document, so the profile can be changed. */
 async function loadCurrentUser(userId: string | undefined) {
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).select('+passwordHash');
   if (!user) throw HttpError.unauthorized();
   return user;
 }
 
 // PATCH /users/me: the editable parts of the profile.
 export const updateProfile: RequestHandler = async (req, res) => {
-  const { name, jobTitle, phone, bio } = updateProfileSchema.parse(req.body);
+  const { name, jobTitle, phone, bio, department, location, website, skills } =
+    updateProfileSchema.parse(req.body);
 
   // The address is the sign-in, so it is never changed from here. Silently
   // ignoring it would look like it worked.
@@ -31,13 +32,22 @@ export const updateProfile: RequestHandler = async (req, res) => {
   if (jobTitle !== undefined) user.jobTitle = jobTitle || undefined;
   if (phone !== undefined) user.phone = phone || undefined;
   if (bio !== undefined) user.bio = bio || undefined;
+  if (department !== undefined) user.department = department || undefined;
+  if (location !== undefined) user.location = location || undefined;
+  if (website !== undefined) user.website = website || undefined;
+  if (skills !== undefined) user.skills = skills || undefined;
   await user.save();
 
   res.json(toPublicUser(user));
 };
 
-// POST /users/me/avatar (multipart, field "file"). Replaces the current picture.
-export const uploadAvatar: RequestHandler = async (req, res) => {
+type ImageSlot = 'avatar' | 'cover';
+
+async function replaceProfileImage(
+  slot: ImageSlot,
+  req: Parameters<RequestHandler>[0],
+  res: Parameters<RequestHandler>[1],
+) {
   const file = req.file;
   if (!file) throw HttpError.badRequest('No picture uploaded');
 
@@ -45,14 +55,20 @@ export const uploadAvatar: RequestHandler = async (req, res) => {
   const detected = detectImageType(file.buffer);
   if (!detected) throw HttpError.badRequest('The file is not a valid PNG, JPG or WebP picture');
 
-  const fileName = file.originalname.slice(0, 255) || 'avatar';
+  const fileName = file.originalname.slice(0, 255) || slot;
   const fileId = await saveAvatar(file.buffer, fileName, detected);
 
   const user = await loadCurrentUser(req.user?.id);
-  const previous = user.avatarFileId;
+  const previous = slot === 'avatar' ? user.avatarFileId : user.coverFileId;
 
-  user.avatarFileId = fileId;
-  user.avatarMimeType = detected;
+  if (slot === 'avatar') {
+    user.avatarFileId = fileId;
+    user.avatarMimeType = detected;
+  } else {
+    user.coverFileId = fileId;
+    user.coverMimeType = detected;
+  }
+
   try {
     await user.save();
   } catch (err) {
@@ -65,34 +81,49 @@ export const uploadAvatar: RequestHandler = async (req, res) => {
   if (previous) await deleteAvatar(previous).catch(() => undefined);
 
   res.json(toPublicUser(user));
-};
+}
 
-// DELETE /users/me/avatar: the app falls back to the initials.
-export const removeAvatar: RequestHandler = async (req, res) => {
+async function clearProfileImage(
+  slot: ImageSlot,
+  req: Parameters<RequestHandler>[0],
+  res: Parameters<RequestHandler>[1],
+) {
   const user = await loadCurrentUser(req.user?.id);
-  const previous = user.avatarFileId;
+  const previous = slot === 'avatar' ? user.avatarFileId : user.coverFileId;
 
-  user.avatarFileId = undefined;
-  user.avatarMimeType = undefined;
+  if (slot === 'avatar') {
+    user.avatarFileId = undefined;
+    user.avatarMimeType = undefined;
+    user.externalAvatarUrl = undefined;
+  } else {
+    user.coverFileId = undefined;
+    user.coverMimeType = undefined;
+  }
   await user.save();
 
   if (previous) await deleteAvatar(previous).catch(() => undefined);
 
   res.json(toPublicUser(user));
-};
+}
 
-// GET /users/:id/avatar: the stored picture itself.
-export const getAvatar: RequestHandler = async (req, res) => {
+async function streamProfileImage(
+  slot: ImageSlot,
+  req: Parameters<RequestHandler>[0],
+  res: Parameters<RequestHandler>[1],
+) {
   const id = param(req, 'id');
   if (!Types.ObjectId.isValid(id)) throw HttpError.notFound('Picture not found');
 
-  const user = await User.findById(id).select('avatarFileId avatarMimeType');
-  if (!user?.avatarFileId) throw HttpError.notFound('Picture not found');
+  const select = slot === 'avatar' ? 'avatarFileId avatarMimeType' : 'coverFileId coverMimeType';
+  const user = await User.findById(id).select(select);
+  const rawFileId = slot === 'avatar' ? user?.avatarFileId : user?.coverFileId;
+  const mimeType = slot === 'avatar' ? user?.avatarMimeType : user?.coverMimeType;
+  if (!rawFileId) throw HttpError.notFound('Picture not found');
 
-  const fileId = new Types.ObjectId(user.avatarFileId);
+  const fileId = new Types.ObjectId(rawFileId);
   if (!(await avatarExists(fileId))) throw HttpError.notFound('Picture not found');
 
-  res.setHeader('Content-Type', user.avatarMimeType ?? 'application/octet-stream');
+  res.setHeader('Content-Type', mimeType ?? 'application/octet-stream');
   // The picture can change at any time, so it is never cached.
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -106,4 +137,22 @@ export const getAvatar: RequestHandler = async (req, res) => {
     res.destroy();
   });
   stream.pipe(res);
-};
+}
+
+// POST /users/me/avatar (multipart, field "file"). Replaces the current picture.
+export const uploadAvatar: RequestHandler = async (req, res) => replaceProfileImage('avatar', req, res);
+
+// DELETE /users/me/avatar: the app falls back to the initials.
+export const removeAvatar: RequestHandler = async (req, res) => clearProfileImage('avatar', req, res);
+
+// GET /users/:id/avatar: the stored picture itself.
+export const getAvatar: RequestHandler = async (req, res) => streamProfileImage('avatar', req, res);
+
+// POST /users/me/cover (multipart, field "file"). Replaces the cover image.
+export const uploadCover: RequestHandler = async (req, res) => replaceProfileImage('cover', req, res);
+
+// DELETE /users/me/cover
+export const removeCover: RequestHandler = async (req, res) => clearProfileImage('cover', req, res);
+
+// GET /users/:id/cover
+export const getCover: RequestHandler = async (req, res) => streamProfileImage('cover', req, res);

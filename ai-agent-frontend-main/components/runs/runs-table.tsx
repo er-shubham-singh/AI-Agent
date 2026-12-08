@@ -1,18 +1,30 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DataTable, SortableHeader } from '@/components/shared/data-table';
+import {
+  FilterPillStrip,
+  type QuickFilterOption,
+} from '@/components/shared/table-filter-bar';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { SuggestionChips } from '@/components/shared/suggestion-chips';
 import { useRunsPage } from '@/hooks/useRun';
 import { useUrlTableState } from '@/hooks/useUrlTableState';
-import type { Run } from '@/types/run';
+import type { Run, RunStatus } from '@/types/run';
 import { Workflow } from 'lucide-react';
 
 const PAGE_SIZE = 10;
+const RUN_STATUSES: readonly RunStatus[] = ['waiting_approval', 'running', 'completed', 'failed'];
+const RUN_STATUS_OPTIONS: QuickFilterOption[] = [
+  { id: 'all', label: 'All' },
+  { id: 'waiting_approval', label: 'Waiting approval' },
+  { id: 'running', label: 'Running' },
+  { id: 'completed', label: 'Completed' },
+  { id: 'failed', label: 'Failed' },
+];
 
 function formatDuration(run: Run) {
   if (!run.finishedAt) return '—';
@@ -67,9 +79,26 @@ const columns: ColumnDef<Run>[] = [
 
 export function RunsTable() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { search, searchDraft, setSearchDraft, page, setPage } = useUrlTableState();
+  const rawStatus = searchParams.get('status');
+  const status: 'all' | RunStatus =
+    rawStatus && (RUN_STATUSES as readonly string[]).includes(rawStatus)
+      ? (rawStatus as RunStatus)
+      : 'all';
+
+  const setStatus = (nextStatus: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('page');
+    if (nextStatus === 'all') params.delete('status');
+    else params.set('status', nextStatus);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
 
   const { data, isLoading, isFetching, isError, refetch } = useRunsPage({
+    status: status === 'all' ? undefined : status,
     search: search || undefined,
     page,
     limit: PAGE_SIZE,
@@ -106,6 +135,13 @@ export function RunsTable() {
       emptyAction={
         <SuggestionChips
           suggestions={[{ label: 'Browse workflows', icon: Workflow, href: '/workflows' }]}
+        />
+      }
+      quickFilters={
+        <FilterPillStrip
+          options={RUN_STATUS_OPTIONS}
+          value={status}
+          onChange={setStatus}
         />
       }
       onRowClick={(run) => router.push(`/runs/${run.id}`)}
