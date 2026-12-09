@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { ErrorState, FullScreenLoader } from '@/components/ui/States';
+import { API_URL } from '@/lib/config';
 import { useAuth } from '@/providers/AuthProvider';
 
 /**
@@ -16,7 +17,7 @@ export default function Index() {
     return (
       <ErrorState
         title="Cannot reach the server"
-        message="Check that the backend is running and that the API address in .env is correct."
+        message={`Could not connect to ${API_URL}. Make sure you have internet access and the backend is awake.`}
         onRetry={() => void refresh()}
         style={styles.full}
       />

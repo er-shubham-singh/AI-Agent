@@ -43,7 +43,14 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": true,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enablePngCrunchInReleaseBuilds": true,
+            "enableBundleCompression": true,
+            "useLegacyPackaging": true,
+            "gifEnabled": false,
+            "buildArchs": ["arm64-v8a"]
           }
         }
       ]
@@ -52,13 +59,13 @@
       "typedRoutes": true
     },
     "extra": {
-      "eas": {
-        "projectId": "eece6a72-8563-43b2-b228-d94069d60375"
-      },
       "router": {
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "8534e244-b084-45ab-b0f7-fcfebee4dfd5"
       }
     }
   }

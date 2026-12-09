@@ -15,6 +15,22 @@ export async function getGoogleFirebaseIdToken(): Promise<string | null> {
   const baseAuthUrl = WEB_URL ? `${WEB_URL}/mobile-google` : `${API_URL}/auth/mobile-google`;
   const authUrl = `${baseAuthUrl}?redirect=${encodeURIComponent(redirectUri)}`;
 
+  // Verify the OAuth bridge exists before opening Chrome Custom Tabs so a missing
+  // deployment does not dump raw JSON inside the browser sheet.
+  try {
+    const probe = await fetch(authUrl, { method: 'GET', redirect: 'manual' });
+    if (probe.status === 404) {
+      throw new Error(
+        'Google login endpoint is not deployed on the backend yet. Push/deploy ai-agent-backend-main to Render or set EXPO_PUBLIC_WEB_URL.',
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('Google login endpoint')) {
+      throw err;
+    }
+    // Ignore transient network/redirect errors during probe and let WebBrowser try directly.
+  }
+
   const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
   if (result.type !== 'success' || !result.url) {
     return null;

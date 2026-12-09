@@ -313,7 +313,12 @@ export const mobileGooglePage: RequestHandler = (req, res) => {
     apiKey: env.FIREBASE_API_KEY,
     authDomain: env.FIREBASE_AUTH_DOMAIN,
     projectId: env.FIREBASE_PROJECT_ID,
+    ...(env.FIREBASE_STORAGE_BUCKET ? { storageBucket: env.FIREBASE_STORAGE_BUCKET } : {}),
+    ...(env.FIREBASE_MESSAGING_SENDER_ID
+      ? { messagingSenderId: env.FIREBASE_MESSAGING_SENDER_ID }
+      : {}),
     appId: env.FIREBASE_APP_ID,
+    ...(env.FIREBASE_MEASUREMENT_ID ? { measurementId: env.FIREBASE_MEASUREMENT_ID } : {}),
   });
   const redirectJson = JSON.stringify(redirect);
 

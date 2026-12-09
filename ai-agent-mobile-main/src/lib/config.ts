@@ -14,18 +14,26 @@ import { Platform } from 'react-native';
  * EXPO_PUBLIC_API_URL overrides the default. It is inlined into the bundle at
  * build time, so it is a public value and must never hold a secret.
  */
-const DEFAULT_API_URL = Platform.select({
-  android: 'http://10.0.2.2:5000/api',
-  default: 'http://localhost:5000/api',
-});
+const PROD_API_URL = 'https://ai-agent-backend-2-nyls.onrender.com/api';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL || '').replace(/\/+$/, '');
+const DEFAULT_API_URL = __DEV__
+  ? Platform.select({
+      android: 'http://10.0.2.2:5000/api',
+      default: 'http://localhost:5000/api',
+    })
+  : PROD_API_URL;
+
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL || PROD_API_URL).replace(
+  /\/+$/,
+  '',
+);
 /** Optional frontend URL hosting `/mobile-google` for Google OAuth sign-in. */
 export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL || '').trim().replace(/\/+$/, '');
 console.log('API_URL =', API_URL);
 /** Long enough for a 10 MB upload on a slow mobile connection. */
 export const UPLOAD_TIMEOUT_MS = 120_000;
-export const REQUEST_TIMEOUT_MS = 20_000;
+/** Allow enough time for hosted backends (e.g. Render free tier) to wake from cold start. */
+export const REQUEST_TIMEOUT_MS = 45_000;
 
 /**
  * The deep link scheme of the app. It matches the MOBILE_ORIGIN of the
