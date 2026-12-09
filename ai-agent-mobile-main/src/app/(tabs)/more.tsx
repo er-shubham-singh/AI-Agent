@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
   ChevronRight,
@@ -8,20 +10,22 @@ import {
   MessageSquare,
   Scale,
   Settings,
+  UserRound,
 } from 'lucide-react-native';
 
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
+import { AnimatedSparklesIcon } from '@/components/ui/AnimatedIcons';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
-import { useState } from 'react';
 
 export default function MoreScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { user, can, signOut } = useAuth();
   const toast = useToast();
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -29,10 +33,24 @@ export default function MoreScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="More" subtitle={user?.email} />
+      <ScreenHeader
+        title="More"
+        subtitle={user?.email}
+        icon={<AnimatedSparklesIcon size={19} color={colors.brand1} />}
+      />
 
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]}
+        showsVerticalScrollIndicator={false}
+      >
         <Card padded={false}>
+          <MenuRow
+            icon={UserRound}
+            label="Your profile"
+            description="Photo, contact info, role details, and bio"
+            onPress={() => router.push('/profile')}
+          />
           <MenuRow
             icon={MessageSquare}
             label="AI assistant"
@@ -83,14 +101,15 @@ export default function MoreScreen() {
             You are signed in as an admin. Settings holds the people and role requests.
           </Text>
         ) : null}
-      </View>
+      </ScrollView>
 
       <ConfirmDialog
         open={signOutOpen}
         onOpenChange={setSignOutOpen}
         title="Sign out?"
-        description="You will need your email and password to sign back in."
+        description="You can sign back in anytime with your email or Google account."
         confirmLabel="Sign out"
+        destructive
         loading={signingOut}
         onConfirm={() => {
           setSigningOut(true);
@@ -152,6 +171,7 @@ function MenuRow({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  scroll: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.lg },
   row: {
     flexDirection: 'row',

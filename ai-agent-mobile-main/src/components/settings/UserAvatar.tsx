@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { api } from '@/lib/api';
 import { initialsOf, pictureSrc } from '@/lib/avatar';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -14,19 +15,55 @@ type Props = {
 
 /**
  * The picture of a user, or their initials when they have not uploaded one.
- * The picture is protected by the session, so it is loaded with the token.
+ * Uses authenticated headers on native and authenticated blob fetch on web.
  */
 export function UserAvatar({ name, avatarUrl, size = 40 }: Props) {
   const { colors } = useTheme();
   const { token } = useAuth();
   const uri = pictureSrc(avatarUrl);
-  // The picture that failed to load. It is remembered by its url, so a new
-  // picture is shown even when the old one was broken.
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const isExternal =
+    /^https?:\/\//i.test(avatarUrl ?? '') ||
+    (uri?.startsWith('file:') ?? false) ||
+    (uri?.startsWith('blob:') ?? false) ||
+    (uri?.startsWith('data:') ?? false);
 
-  // The picture is only loaded once the token is known. Without the header the
-  // request goes out unauthenticated and comes back 401.
-  if (!uri || !token || failedSrc === uri) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [webBlobUrl, setWebBlobUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFailedSrc(null);
+  }, [uri]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !avatarUrl || isExternal || !token) {
+      setWebBlobUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    api
+      .get<Blob>(avatarUrl, { responseType: 'blob' })
+      .then((res) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setWebBlobUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setWebBlobUrl(null);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [avatarUrl, isExternal, token]);
+
+  const resolvedUri =
+    Platform.OS === 'web' && !isExternal ? webBlobUrl : uri;
+
+  if (!resolvedUri || (!isExternal && !token) || failedSrc === resolvedUri) {
     return (
       <View
         style={[
@@ -48,8 +85,13 @@ export function UserAvatar({ name, avatarUrl, size = 40 }: Props) {
 
   return (
     <Image
-      source={{ uri, headers: { Authorization: `Bearer ${token}` } }}
-      onError={() => setFailedSrc(uri)}
+      key={resolvedUri}
+      source={
+        isExternal || Platform.OS === 'web' || !token
+          ? { uri: resolvedUri }
+          : { uri: resolvedUri, headers: { Authorization: `Bearer ${token}` }, cache: 'reload' }
+      }
+      onError={() => setFailedSrc(resolvedUri)}
       style={[
         { width: size, height: size, borderRadius: radius.full, backgroundColor: colors.muted },
       ]}

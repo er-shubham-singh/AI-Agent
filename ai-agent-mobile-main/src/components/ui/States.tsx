@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { CircleAlert, Inbox, RotateCw } from 'lucide-react-native';
+import { AnimatedAgentOrb } from '@/components/ui/AnimatedScene';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 import { Button } from './Button';
@@ -18,16 +20,19 @@ export function EmptyState({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.container, { borderColor: colors.border, backgroundColor: colors.card }]}>
-      <View style={[styles.icon, { backgroundColor: colors.muted }]}>
-        {icon ?? <Inbox size={22} color={colors.mutedForeground} />}
+    <Animated.View
+      entering={FadeInDown.duration(340)}
+      style={[styles.container, { borderColor: colors.border, backgroundColor: colors.card }]}
+    >
+      <View style={[styles.icon, { backgroundColor: colors.brandSoft }]}>
+        {icon ?? <Inbox size={22} color={colors.brand1} />}
       </View>
       <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
       {description ? (
         <Text style={[styles.description, { color: colors.mutedForeground }]}>{description}</Text>
       ) : null}
       {action}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -44,7 +49,8 @@ export function ErrorState({
 }) {
   const { colors } = useTheme();
   return (
-    <View
+    <Animated.View
+      entering={FadeIn.duration(260)}
       style={[
         styles.container,
         { borderColor: colors.border, backgroundColor: colors.card },
@@ -67,16 +73,16 @@ export function ErrorState({
           icon={<RotateCw size={14} color={colors.foreground} />}
         />
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
-export function FullScreenLoader({ label }: { label?: string }) {
+export function FullScreenLoader({ label = 'Syncing workspace…' }: { label?: string }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.loader}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      {label ? <Text style={[styles.description, { color: colors.mutedForeground }]}>{label}</Text> : null}
+    <View style={[styles.loader, { backgroundColor: colors.background }]}>
+      <AnimatedAgentOrb size={92} />
+      {label ? <Text style={[styles.loaderLabel, { color: colors.mutedForeground }]}>{label}</Text> : null}
     </View>
   );
 }
@@ -86,12 +92,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.xl,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius['2xl'],
+    borderWidth: 1,
   },
   icon: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -99,5 +105,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
   description: { fontSize: 13, textAlign: 'center', lineHeight: 19 },
-  loader: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  loader: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
+  loaderLabel: { fontSize: 13, fontWeight: '600', letterSpacing: 0.2 },
 });

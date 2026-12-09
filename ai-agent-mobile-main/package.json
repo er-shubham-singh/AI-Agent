@@ -43,13 +43,13 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
+    "start": "node scripts/run-expo.cjs start",
+    "android": "node scripts/run-expo.cjs start --android",
+    "ios": "node scripts/run-expo.cjs start --ios",
+    "web": "node scripts/run-expo.cjs start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint",
-    "prebuild": "expo prebuild"
+    "lint": "node scripts/run-expo.cjs lint",
+    "prebuild": "node scripts/run-expo.cjs prebuild"
   },
   "private": true
 }

@@ -110,5 +110,11 @@ const styles = StyleSheet.create({
   description: { fontSize: 13, lineHeight: 18 },
   body: { flexGrow: 0 },
   bodyContent: { gap: spacing.md, paddingBottom: spacing.sm },
-  footer: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingTop: spacing.xs,
+  },
 });

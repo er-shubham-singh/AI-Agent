@@ -40,7 +40,10 @@ api.interceptors.response.use(
     // not that the session died. Treating it as a dead session would clear
     // the form the person just filled in.
     const url = error.config?.url ?? '';
-    const isSignIn = url.includes('/auth/login') || url.includes('/auth/register');
+    const isSignIn =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/firebase');
     if (error.response?.status === 401 && !isSignIn) {
       // The token expired or was revoked. Drop it so the app stops trying to
       // use it, and tell the app to show the login screen.

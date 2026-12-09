@@ -1,8 +1,9 @@
 import { API_URL } from './config';
 
-/** The picture the user uploaded, as a URL the app can load. */
+/** The picture the user uploaded or linked via Google, as a URL the app can load. */
 export function pictureSrc(avatarUrl: string | null | undefined) {
   if (!avatarUrl) return null;
+  if (/^https?:\/\//i.test(avatarUrl) || avatarUrl.startsWith('file:')) return avatarUrl;
   return `${API_URL}${avatarUrl}`;
 }
 

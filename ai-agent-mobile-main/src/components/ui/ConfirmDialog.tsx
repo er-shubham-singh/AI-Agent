@@ -40,6 +40,7 @@ export function ConfirmDialog({
           <Button
             label={cancelLabel}
             variant="outline"
+            fullWidth
             onPress={() => onOpenChange(false)}
             disabled={loading}
             style={{ flex: 1 }}
@@ -47,6 +48,7 @@ export function ConfirmDialog({
           <Button
             label={confirmLabel}
             variant={destructive ? 'destructive' : 'primary'}
+            fullWidth
             onPress={onConfirm}
             loading={loading}
             disabled={loading}

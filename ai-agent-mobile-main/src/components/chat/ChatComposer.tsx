@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowUp, Square } from 'lucide-react-native';
 
+import { tapImpact, tapSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -11,63 +13,127 @@ export function ChatComposer({
   onStop,
   busy,
   disabled,
+  onFocusInput,
 }: {
   onSend: (text: string) => void;
   /** Called when the stop button is pressed while an answer is streaming. */
   onStop?: () => void;
   busy?: boolean;
   disabled?: boolean;
+  /** Called when the input receives focus so the thread can scroll to the latest message. */
+  onFocusInput?: () => void;
 }) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [value, setValue] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardOpen(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const canSend = Boolean(value.trim()) && !busy && !disabled;
 
   const send = () => {
     const trimmed = value.trim();
     if (!trimmed || busy || disabled) return;
+    tapImpact('light');
     setValue('');
     onSend(trimmed);
   };
 
+  const handleStop = () => {
+    tapSelection();
+    onStop?.();
+  };
+
+  const bottomPadding = keyboardOpen ? spacing.sm : Math.max(insets.bottom, spacing.sm);
+
   return (
-    <View style={[styles.container, { borderTopColor: colors.border, backgroundColor: colors.card }]}>
-      <View
-        style={[
-          styles.field,
-          {
-            backgroundColor: colors.background,
-            borderColor: colors.input,
-          },
-        ]}
-      >
-        <TextInput
-          value={value}
-          onChangeText={setValue}
-          placeholder="Ask about tickets, runs, approvals…"
-          placeholderTextColor={colors.mutedForeground}
-          multiline
-          editable={!disabled}
-          accessibilityLabel="Message the assistant"
-          style={[styles.input, { color: colors.foreground }]}
-        />
+    <View
+      style={[
+        styles.container,
+        {
+          borderTopColor: colors.border,
+          backgroundColor: colors.card,
+          paddingBottom: bottomPadding,
+        },
+      ]}
+    >
+      <View style={styles.row}>
+        <View
+          style={[
+            styles.inputShell,
+            {
+              backgroundColor: colors.background,
+              borderColor: focused ? colors.primary : colors.input,
+            },
+          ]}
+        >
+          <TextInput
+            value={value}
+            onChangeText={setValue}
+            onFocus={() => {
+              setFocused(true);
+              onFocusInput?.();
+            }}
+            onBlur={() => setFocused(false)}
+            placeholder="Ask about tickets, runs, approvals…"
+            placeholderTextColor={colors.mutedForeground}
+            multiline
+            editable={!disabled}
+            accessibilityLabel="Message the assistant"
+            style={[styles.input, { color: colors.foreground }]}
+          />
+        </View>
 
         {busy && onStop ? (
           <Pressable
-            onPress={onStop}
+            onPress={handleStop}
             accessibilityRole="button"
             accessibilityLabel="Stop the answer"
-            style={[styles.button, { borderColor: colors.border }]}
+            style={({ pressed }) => [
+              styles.actionButton,
+              {
+                backgroundColor: colors.muted,
+                borderColor: colors.border,
+                opacity: pressed ? 0.8 : 1,
+                transform: [{ scale: pressed ? 0.94 : 1 }],
+              },
+            ]}
           >
-            <Square size={14} color={colors.foreground} fill={colors.foreground} />
+            <Square size={15} color={colors.foreground} fill={colors.foreground} />
           </Pressable>
         ) : (
           <Pressable
             onPress={send}
-            disabled={!value.trim() || busy || disabled}
+            disabled={!canSend}
             accessibilityRole="button"
             accessibilityLabel="Send message"
-            style={[styles.button, { backgroundColor: colors.primary, opacity: !value.trim() || busy ? 0.5 : 1 }]}
+            style={({ pressed }) => [
+              styles.actionButton,
+              {
+                backgroundColor: canSend ? colors.primary : colors.muted,
+                borderColor: canSend ? colors.primary : colors.border,
+                opacity: pressed ? 0.85 : 1,
+                transform: [{ scale: pressed ? 0.94 : 1 }],
+              },
+            ]}
           >
-            <ArrowUp size={17} color={colors.primaryForeground} />
+            <ArrowUp
+              size={20}
+              strokeWidth={2.5}
+              color={canSend ? colors.primaryForeground : colors.mutedForeground}
+              style={styles.sendArrow}
+            />
           </Pressable>
         )}
       </View>
@@ -78,33 +144,40 @@ export function ChatComposer({
 const styles = StyleSheet.create({
   container: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+    paddingTop: spacing.sm,
   },
-  field: {
+  row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: spacing.sm,
-    borderRadius: radius.lg,
+  },
+  inputShell: {
+    flex: 1,
+    borderRadius: radius['2xl'],
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs + 2,
+    minHeight: 46,
+    justifyContent: 'center',
   },
   input: {
-    flex: 1,
     fontSize: 15,
     lineHeight: 20,
-    maxHeight: 110,
+    maxHeight: 112,
     minHeight: 24,
-    paddingTop: 2,
-    paddingBottom: 2,
+    paddingTop: 4,
+    paddingBottom: 4,
   },
-  button: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
+  actionButton: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+  },
+  sendArrow: {
+    transform: [{ rotate: '35deg' }],
   },
 });

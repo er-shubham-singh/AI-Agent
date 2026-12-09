@@ -259,3 +259,150 @@ export const resetPassword: RequestHandler = async (req, res) => {
 
   res.status(204).end();
 };
+
+const ALLOWED_MOBILE_REDIRECT_PREFIXES = [
+  'exp://',
+  'exps://',
+  'bookmywarehouse://',
+  'http://localhost',
+  'http://127.0.0.1',
+];
+
+function parseSafeMobileRedirect(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 512) return null;
+  const lower = trimmed.toLowerCase();
+  if (!ALLOWED_MOBILE_REDIRECT_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
+    return null;
+  }
+  return trimmed;
+}
+
+/**
+ * Browser handoff endpoint for native mobile Google Sign-In via expo-web-browser.
+ * Serves the Firebase Google auth bridge when web SDK keys are configured on the
+ * backend, otherwise forwards to the frontend /mobile-google bridge page.
+ */
+export const mobileGooglePage: RequestHandler = (req, res) => {
+  const redirect = parseSafeMobileRedirect(req.query.redirect);
+  if (!redirect) {
+    throw HttpError.badRequest('A valid mobile redirect URL is required.');
+  }
+
+  const hasFirebaseWebConfig = Boolean(
+    env.FIREBASE_API_KEY &&
+      env.FIREBASE_AUTH_DOMAIN &&
+      env.FIREBASE_PROJECT_ID &&
+      env.FIREBASE_APP_ID,
+  );
+
+  if (!hasFirebaseWebConfig) {
+    const clientOrigin = (env.CLIENT_ORIGIN.split(',')[0] ?? '').trim().replace(/\/+$/, '');
+    if (!clientOrigin) {
+      throw new HttpError(
+        503,
+        'Google mobile bridge is not configured yet (set CLIENT_ORIGIN or FIREBASE_* web keys).',
+      );
+    }
+    res.redirect(302, `${clientOrigin}/mobile-google?redirect=${encodeURIComponent(redirect)}`);
+    return;
+  }
+
+  const configJson = JSON.stringify({
+    apiKey: env.FIREBASE_API_KEY,
+    authDomain: env.FIREBASE_AUTH_DOMAIN,
+    projectId: env.FIREBASE_PROJECT_ID,
+    appId: env.FIREBASE_APP_ID,
+  });
+  const redirectJson = JSON.stringify(redirect);
+
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseapp.com https://accounts.google.com; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; connect-src *; frame-src https://*.firebaseapp.com https://accounts.google.com;",
+  );
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sign in with Google · Nexora.ai</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fdf7f7;color:#1f1415}
+    .card{width:100%;max-width:380px;background:#fffdfd;border:1px solid #e5d8d8;border-radius:24px;padding:28px;text-align:center;box-shadow:0 16px 40px rgba(179,59,117,.12)}
+    h1{margin:0 0 8px;font-size:20px}
+    p{margin:0 0 20px;font-size:14px;color:#6b5c5d;line-height:1.45}
+    button{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid #e5d8d8;background:#fff;color:#1f1415;border-radius:999px;padding:13px 18px;font-size:15px;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    .err{margin-top:14px;color:#c90d23;font-size:13px;display:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Continue with Google</h1>
+    <p id="status">Tap below to choose your Google account and return to the app.</p>
+    <button id="btn" type="button">Continue with Google</button>
+    <div id="err" class="err"></div>
+  </div>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+    import { GoogleAuthProvider, getAuth, getRedirectResult, signInWithPopup, signInWithRedirect } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+
+    const redirectUri = ${redirectJson};
+    const app = initializeApp(${configJson});
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    const btn = document.getElementById('btn');
+    const status = document.getElementById('status');
+    const errEl = document.getElementById('err');
+
+    function finishWithToken(idToken) {
+      const sep = redirectUri.includes('?') ? '&' : '?';
+      window.location.replace(redirectUri + sep + 'idToken=' + encodeURIComponent(idToken));
+    }
+
+    function showError(msg) {
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Continue with Google';
+    }
+
+    getRedirectResult(auth)
+      .then(async (res) => {
+        if (res && res.user) {
+          status.textContent = 'Signed in. Returning to the app...';
+          btn.disabled = true;
+          finishWithToken(await res.user.getIdToken());
+        }
+      })
+      .catch((e) => showError(e?.message || 'Google sign-in failed.'));
+
+    btn.addEventListener('click', async () => {
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+      try {
+        const res = await signInWithPopup(auth, provider);
+        status.textContent = 'Signed in. Returning to the app...';
+        finishWithToken(await res.user.getIdToken());
+      } catch (e) {
+        const code = e?.code;
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          showError('Sign-in was cancelled. Tap to try again.');
+          return;
+        }
+        showError(e?.message || 'Google sign-in failed.');
+      }
+    });
+  </script>
+</body>
+</html>`);
+};

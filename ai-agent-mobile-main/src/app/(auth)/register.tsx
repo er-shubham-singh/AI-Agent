@@ -6,6 +6,7 @@ import { Link, useRouter } from 'expo-router';
 import { ArrowRight, Check, Lock, Mail, ShieldCheck, UserRound } from 'lucide-react-native';
 
 import { AuthShell } from '@/components/auth/AuthShell';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Button } from '@/components/ui/Button';
 import { FormInput } from '@/components/ui/FormField';
 import { useToast } from '@/components/ui/Toast';
@@ -37,8 +38,8 @@ export default function RegisterScreen() {
     setBusy(true);
     try {
       await signUp(values.name, values.email, values.password);
-      toast.success('Account created');
-      router.replace('/dashboard');
+      toast.success('Account created — complete your profile or continue');
+      router.replace('/profile?welcome=1');
     } catch (error) {
       toast.error(getErrorMessage(error, 'Could not create the account'));
     } finally {
@@ -48,6 +49,7 @@ export default function RegisterScreen() {
 
   return (
     <AuthShell
+      activeMode="register"
       title="Create your account"
       subtitle="Start with read-only access, then ask an admin for a role."
       icon={
@@ -64,6 +66,8 @@ export default function RegisterScreen() {
         </Text>
       }
     >
+      <GoogleSignInButton dividerLabel="or sign up with email" disabled={busy} />
+
       <FormInput
         control={control}
         name="name"

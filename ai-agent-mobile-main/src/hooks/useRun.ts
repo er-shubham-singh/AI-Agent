@@ -44,10 +44,11 @@ export function useRuns() {
     queryFn: async () =>
       (await api.get<Page<Run>>('/runs', { params: { limit: RECENT_LIMIT } })).data,
     select: (data) => data.items,
-    // Keep the list fresh while any run is still in progress.
+    // Poll fast while active, and gently in the background so the header bell
+    // catches newly arriving runs and approvals automatically.
     refetchInterval: (query) => {
       if (query.state.status === 'error') return false;
-      return query.state.data?.items.some(isActiveRun) ? 3000 : false;
+      return query.state.data?.items.some(isActiveRun) ? 3000 : 15_000;
     },
   });
 }

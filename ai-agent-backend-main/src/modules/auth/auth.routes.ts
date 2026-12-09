@@ -14,6 +14,7 @@ import {
   login,
   logout,
   me,
+  mobileGooglePage,
   register,
   resetPassword,
 } from './auth.controller';
@@ -23,6 +24,7 @@ export const authRouter = Router();
 authRouter.post('/register', registerLimiter, register);
 authRouter.post('/login', loginLimiter, login);
 authRouter.post('/firebase', loginLimiter, firebaseLogin);
+authRouter.get('/mobile-google', mobileGooglePage);
 authRouter.post('/logout', logout); // not protected, so a stale cookie can always be cleared
 authRouter.post('/change-password', authenticate, changePasswordLimiter, changePassword);
 authRouter.post('/forgot-password', forgotPasswordLimiter, forgotPassword);

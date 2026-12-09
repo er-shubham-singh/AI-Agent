@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Activity } from 'lucide-react-native';
 
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
+import { AnimatedActivityIcon } from '@/components/ui/AnimatedIcons';
 import { FilterChips } from '@/components/shared/FilterChips';
 import { LoadMore } from '@/components/shared/LoadMore';
 import { SearchField } from '@/components/shared/SearchField';
@@ -43,7 +44,11 @@ export default function RunsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="Agent runs" subtitle="Every workflow execution and its steps" />
+      <ScreenHeader
+        title="Agent runs"
+        subtitle="Every workflow execution and its steps"
+        icon={<AnimatedActivityIcon size={19} color={colors.brand1} />}
+      />
 
       <View style={styles.searchRow}>
         <SearchField value={search} onChangeText={setSearch} placeholder="Search runs…" />
@@ -151,8 +156,8 @@ const styles = StyleSheet.create({
   filters: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   list: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing['3xl'] },
   row: {
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius['2xl'],
+    borderWidth: 1,
     padding: spacing.lg,
     gap: 6,
   },

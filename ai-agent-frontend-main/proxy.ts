@@ -13,6 +13,7 @@ const publicPaths = [
   '/register',
   '/forgot-password',
   '/reset-password',
+  '/mobile-google',
   '/contact',
   '/terms',
   '/privacy',

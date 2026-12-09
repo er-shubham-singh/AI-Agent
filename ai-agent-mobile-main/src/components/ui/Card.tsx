@@ -21,6 +21,7 @@ export function Card({
           backgroundColor: colors.card,
           borderColor: colors.border,
           padding: padded ? spacing.lg : 0,
+          shadowColor: colors.brand1,
         },
         style,
       ]}
@@ -69,9 +70,13 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius['2xl'],
+    borderWidth: 1,
     gap: spacing.md,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
   },
   header: {
     flexDirection: 'row',

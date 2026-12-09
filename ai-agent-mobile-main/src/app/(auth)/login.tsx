@@ -3,9 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Link, useRouter } from 'expo-router';
-import { ArrowRight, KeyRound, Mail, Sparkles } from 'lucide-react-native';
+import { ArrowRight, KeyRound, Mail } from 'lucide-react-native';
 
 import { AuthShell } from '@/components/auth/AuthShell';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { AnimatedSparklesIcon } from '@/components/ui/AnimatedIcons';
 import { Button } from '@/components/ui/Button';
 import { FormInput } from '@/components/ui/FormField';
 import { useToast } from '@/components/ui/Toast';
@@ -41,11 +43,12 @@ export default function LoginScreen() {
 
   return (
     <AuthShell
+      activeMode="login"
       title="Welcome back"
       subtitle="Sign in to your agent operations workspace."
       icon={
         <View style={[styles.icon, { backgroundColor: colors.brandSoft }]}>
-          <Sparkles size={22} color={colors.brand1} />
+          <AnimatedSparklesIcon size={22} color={colors.brand1} />
         </View>
       }
       footer={
@@ -57,6 +60,8 @@ export default function LoginScreen() {
         </Text>
       }
     >
+      <GoogleSignInButton dividerLabel="or sign in with email" disabled={busy} />
+
       <FormInput
         control={control}
         name="email"

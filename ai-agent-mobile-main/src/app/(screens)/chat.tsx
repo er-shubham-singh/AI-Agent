@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -12,7 +13,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { History, MessageSquarePlus, Sparkles, Trash2 } from 'lucide-react-native';
 
-import { ChatBubble } from '@/components/chat/ChatBubble';
+import { ChatBubble, TypingBubble } from '@/components/chat/ChatBubble';
 import { ChatComposer } from '@/components/chat/ChatComposer';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { EmptyState } from '@/components/ui/States';
@@ -37,6 +38,7 @@ const starters = [
 
 type Row =
   | { kind: 'message'; key: string; message: ChatMessage }
+  | { kind: 'typing'; key: string; status?: string }
   | { kind: 'tool'; key: string; name: string }
   | { kind: 'live'; key: string };
 
@@ -57,6 +59,19 @@ export default function ChatScreen() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const listRef = useRef<FlatList<Row> | null>(null);
+
+  const scrollToBottom = useCallback((animated = true) => {
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToEnd({ animated });
+    });
+  }, []);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const sub = Keyboard.addListener(showEvent, () => scrollToBottom(true));
+    return () => sub.remove();
+  }, [scrollToBottom]);
 
   const list = conversations.data ?? [];
   // Without a choice the most recent chat is open.
@@ -175,10 +190,18 @@ export default function ChatScreen() {
       message,
     }));
     if (pendingUser) items.push({ kind: 'message', key: pendingUser.id, message: pendingUser });
-    if (liveTool) items.push({ kind: 'tool', key: 'tool', name: liveTool });
-    if (liveText) items.push({ kind: 'live', key: 'live' });
+    if (streaming && !liveText) {
+      items.push({
+        kind: 'typing',
+        key: 'typing',
+        status: liveTool ? chatToolLabel(liveTool) : undefined,
+      });
+    } else {
+      if (liveTool) items.push({ kind: 'tool', key: 'tool', name: liveTool });
+      if (liveText) items.push({ kind: 'live', key: 'live' });
+    }
     return items;
-  }, [conversation.data, pendingUser, liveTool, liveText]);
+  }, [conversation.data, pendingUser, streaming, liveTool, liveText]);
 
   const isEmpty = rows.length === 0;
 
@@ -214,14 +237,19 @@ export default function ChatScreen() {
 
       <KeyboardAvoidingView
         style={styles.body}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        behavior="padding"
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 8}
       >
         <FlatList
+          ref={listRef}
           data={rows}
           keyExtractor={(row) => row.key}
-          contentContainerStyle={styles.list}
-          onContentSizeChange={() => undefined}
+          contentContainerStyle={[styles.list, isEmpty && styles.listEmpty]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onContentSizeChange={() => {
+            if (rows.length > 0) scrollToBottom(true);
+          }}
           ListEmptyComponent={
             <EmptyState
               icon={<Sparkles size={22} color={colors.brand1} />}
@@ -230,6 +258,9 @@ export default function ChatScreen() {
             />
           }
           renderItem={({ item }) => {
+            if (item.kind === 'typing') {
+              return <TypingBubble status={item.status} />;
+            }
             if (item.kind === 'tool') {
               return (
                 <Text style={[styles.tool, { color: colors.mutedForeground }]}>
@@ -273,6 +304,7 @@ export default function ChatScreen() {
           onSend={send}
           onStop={() => abortRef.current?.abort()}
           busy={streaming}
+          onFocusInput={() => scrollToBottom(true)}
         />
       </KeyboardAvoidingView>
 
@@ -356,6 +388,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   list: { padding: spacing.lg, gap: spacing.md },
+  listEmpty: { flexGrow: 1, justifyContent: 'center' },
   tool: { fontSize: 12, fontStyle: 'italic' },
   starters: {
     flexDirection: 'row',

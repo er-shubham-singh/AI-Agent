@@ -1,14 +1,12 @@
 import { ScrollView, StyleSheet, Text, Pressable } from 'react-native';
+import { tapSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
 export type ChipOption = { value: string; label: string };
 
 /**
- * A row of filter pills.
- *
- * The web app uses dropdowns for this, but on a phone a single tap on a pill
- * is faster than opening a sheet and picking a value.
+ * Horizontal tactile pill bar with haptic feedback on selection.
  */
 export function FilterChips({
   options,
@@ -36,14 +34,18 @@ export function FilterChips({
         return (
           <Pressable
             key={option.value}
-            onPress={() => onChange(option.value)}
+            onPress={() => {
+              tapSelection();
+              onChange(option.value);
+            }}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            style={[
+            style={({ pressed }) => [
               styles.chip,
               {
                 backgroundColor: active ? colors.primary : colors.card,
                 borderColor: active ? colors.primary : colors.border,
+                transform: [{ scale: pressed ? 0.94 : 1 }],
               },
             ]}
           >
@@ -65,10 +67,10 @@ export function FilterChips({
 const styles = StyleSheet.create({
   row: { gap: spacing.sm, paddingRight: spacing.lg },
   chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 7,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: 8,
     borderRadius: radius.full,
     borderWidth: 1,
   },
-  chipText: { fontSize: 12, fontWeight: '600' },
+  chipText: { fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
 });

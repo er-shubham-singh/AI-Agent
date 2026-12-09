@@ -23,6 +23,7 @@ type AuthContextValue = {
   token: string | null;
   can: (permission: Permission) => boolean;
   signIn: (email: string, password: string) => Promise<User>;
+  signInWithFirebaseToken: (idToken: string) => Promise<User>;
   signUp: (name: string, email: string, password: string) => Promise<User>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -109,6 +110,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
+  const signInWithFirebaseToken = useCallback(
+    async (idToken: string) => {
+      const res = await api.post<{ user: User; token?: string }>('/auth/firebase', { idToken });
+      const newToken = tokenFromResponse(res.data);
+      if (!newToken) throw new Error('The server did not return a session token.');
+      await writeToken(newToken);
+      setToken(newToken);
+      queryClient.setQueryData(['me'], res.data.user);
+      return res.data.user;
+    },
+    [queryClient],
+  );
+
   const signOut = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -144,11 +158,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       can: (permission: Permission) => hasPermission(user?.role as Role | undefined, permission),
       signIn,
+      signInWithFirebaseToken,
       signUp,
       signOut,
       refresh,
     }),
-    [user, status, token, signIn, signUp, signOut, refresh],
+    [user, status, token, signIn, signInWithFirebaseToken, signUp, signOut, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

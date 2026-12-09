@@ -9,7 +9,12 @@ export type User = {
   jobTitle: string | null;
   phone: string | null;
   bio: string | null;
-  // The path of the picture on the API, or null when the user has none.
+  department?: string | null;
+  location?: string | null;
+  website?: string | null;
+  skills?: string | null;
+  // The path of the picture on the API, or an external Google photo URL.
   avatarUrl: string | null;
+  hasPassword?: boolean;
   memberSince: string | null;
 };

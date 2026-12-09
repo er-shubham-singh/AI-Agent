@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Plus, Ticket as TicketIcon } from 'lucide-react-native';
+import { Plus, Ticket as TicketIcon, X } from 'lucide-react-native';
 
 import { FilterChips } from '@/components/shared/FilterChips';
+import { FilterDrawerModal, type FilterModalSection } from '@/components/shared/FilterDrawerModal';
 import { LoadMore } from '@/components/shared/LoadMore';
 import { SearchField } from '@/components/shared/SearchField';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
+import { AnimatedInboxIcon } from '@/components/ui/AnimatedIcons';
 import { PriorityBadge, StatusBadge } from '@/components/ui/Badges';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -52,10 +54,56 @@ export default function TicketsScreen() {
     setPage(1);
   };
 
+  const activeCount =
+    (status !== 'all' ? 1 : 0) +
+    (priority !== 'all' ? 1 : 0) +
+    (agent !== 'all' ? 1 : 0) +
+    (search.trim() ? 1 : 0);
+
+  const filterSections: FilterModalSection[] = [
+    {
+      id: 'status',
+      title: 'Status',
+      value: status,
+      options: [
+        { value: 'all', label: 'All statuses' },
+        ...ticketStatuses.map((s) => ({ value: s, label: s })),
+      ],
+    },
+    {
+      id: 'priority',
+      title: 'Priority',
+      value: priority,
+      options: [
+        { value: 'all', label: 'All priorities' },
+        ...ticketPriorities.map((p) => ({ value: p, label: p })),
+      ],
+    },
+    {
+      id: 'agent',
+      title: 'Assigned agent',
+      value: agent,
+      options: [
+        { value: 'all', label: 'All agents' },
+        ...agents.map((a) => ({ value: a, label: a })),
+      ],
+    },
+  ];
+
+  const resetAll = () => {
+    setStatus('all');
+    setPriority('all');
+    setAgent('all');
+    setSearch('');
+    setPage(1);
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScreenHeader
         title="Tickets"
+        subtitle="Customer support queue"
+        icon={<AnimatedInboxIcon size={19} color={colors.brand1} />}
         actions={
           can('tickets:create') ? (
             <Pressable
@@ -71,7 +119,27 @@ export default function TicketsScreen() {
       />
 
       <View style={styles.searchRow}>
-        <SearchField value={search} onChangeText={setSearch} placeholder="Search tickets…" />
+        <View style={styles.searchFlex}>
+          <SearchField
+            value={search}
+            onChangeText={(next) => resetTo(setSearch, next)}
+            placeholder="Search tickets…"
+          />
+        </View>
+        <FilterDrawerModal
+          sections={filterSections}
+          search={search}
+          searchPlaceholder="Search tickets…"
+          activeCount={activeCount}
+          onApply={(values, nextSearch) => {
+            setStatus((values.status as TicketStatus | 'all') ?? 'all');
+            setPriority((values.priority as TicketPriority | 'all') ?? 'all');
+            setAgent(values.agent ?? 'all');
+            setSearch(nextSearch);
+            setPage(1);
+          }}
+          onReset={resetAll}
+        />
       </View>
 
       <View style={styles.filters}>
@@ -79,25 +147,42 @@ export default function TicketsScreen() {
           options={ticketStatuses.map((s) => ({ value: s, label: s }))}
           value={status}
           onChange={(v) => resetTo(setStatus, v as TicketStatus | 'all')}
-          allLabel="All statuses"
+          allLabel="All"
         />
       </View>
-      <View style={styles.filters}>
-        <FilterChips
-          options={ticketPriorities.map((p) => ({ value: p, label: p }))}
-          value={priority}
-          onChange={(v) => resetTo(setPriority, v as TicketPriority | 'all')}
-          allLabel="All priorities"
-        />
-      </View>
-      <View style={styles.filters}>
-        <FilterChips
-          options={agents.map((a) => ({ value: a, label: a }))}
-          value={agent}
-          onChange={(v) => resetTo(setAgent, v)}
-          allLabel="All agents"
-        />
-      </View>
+
+      {priority !== 'all' || agent !== 'all' ? (
+        <View style={styles.activeChips}>
+          {priority !== 'all' ? (
+            <Pressable
+              onPress={() => resetTo(setPriority, 'all')}
+              style={[
+                styles.activeChip,
+                { backgroundColor: colors.brandSoft, borderColor: `${colors.brand1}40` },
+              ]}
+            >
+              <Text style={[styles.activeChipText, { color: colors.brand1 }]}>
+                Priority: {priority}
+              </Text>
+              <X size={12} color={colors.brand1} />
+            </Pressable>
+          ) : null}
+          {agent !== 'all' ? (
+            <Pressable
+              onPress={() => resetTo(setAgent, 'all')}
+              style={[
+                styles.activeChip,
+                { backgroundColor: colors.brandSoft, borderColor: `${colors.brand1}40` },
+              ]}
+            >
+              <Text style={[styles.activeChipText, { color: colors.brand1 }]}>
+                Agent: {agent}
+              </Text>
+              <X size={12} color={colors.brand1} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       <FlatList
         data={rows}
@@ -182,12 +267,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  searchRow: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+  },
+  searchFlex: { flex: 1 },
   filters: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  activeChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  activeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  activeChipText: { fontSize: 11, fontWeight: '600', textTransform: 'capitalize' },
   list: { padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing['3xl'] },
   row: {
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius['2xl'],
+    borderWidth: 1,
     padding: spacing.lg,
     gap: 6,
   },

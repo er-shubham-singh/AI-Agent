@@ -1,9 +1,10 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { StyleSheet } from 'react-native';
-import { useAuth } from '@/providers/AuthProvider';
+import { StyleSheet, View } from 'react-native';
+import { MoreDrawerOverlay } from '@/components/layout/MoreDrawerOverlay';
 import { TabBar } from '@/components/layout/TabBar';
 import { ErrorState, FullScreenLoader } from '@/components/ui/States';
+import { useAuth } from '@/providers/AuthProvider';
 
 /**
  * The signed-in part of the app.
@@ -28,22 +29,26 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: 'transparent' },
-      }}
-    >
-      <Tabs.Screen name="dashboard" options={{ title: 'Home' }} />
-      <Tabs.Screen name="tickets" options={{ title: 'Tickets' }} />
-      <Tabs.Screen name="workflows" options={{ title: 'Flows' }} />
-      <Tabs.Screen name="runs" options={{ title: 'Runs' }} />
-      <Tabs.Screen name="more" options={{ title: 'More' }} />
-    </Tabs>
+    <View style={styles.container}>
+      <Tabs
+        tabBar={(props) => <TabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: 'transparent' },
+        }}
+      >
+        <Tabs.Screen name="dashboard" options={{ title: 'Home' }} />
+        <Tabs.Screen name="tickets" options={{ title: 'Tickets' }} />
+        <Tabs.Screen name="workflows" options={{ title: 'Flows' }} />
+        <Tabs.Screen name="runs" options={{ title: 'Runs' }} />
+        <Tabs.Screen name="more" options={{ title: 'More' }} />
+      </Tabs>
+      <MoreDrawerOverlay />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1 },
   full: { flex: 1, justifyContent: 'center' },
 });

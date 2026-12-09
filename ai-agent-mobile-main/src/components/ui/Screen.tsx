@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { tapSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -44,15 +45,36 @@ export function Screen({
 
   const header =
     title || actions || back ? (
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: insets.top + spacing.sm,
+            backgroundColor: colors.card,
+            borderBottomColor: colors.border,
+            shadowColor: colors.brand1,
+          },
+        ]}
+      >
         <View style={styles.headerTop}>
           {back ? (
             <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/dashboard'))}
+              onPress={() => {
+                tapSelection();
+                if (router.canGoBack()) router.back();
+                else router.replace('/dashboard');
+              }}
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel="Go back"
-              style={[styles.backButton, { backgroundColor: colors.muted }]}
+              style={({ pressed }) => [
+                styles.backButton,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                  transform: [{ scale: pressed ? 0.93 : 1 }],
+                },
+              ]}
             >
               <ArrowLeft size={18} color={colors.foreground} />
             </Pressable>
@@ -78,7 +100,7 @@ export function Screen({
     ) : null;
 
   const padding = {
-    paddingBottom: insets.bottom + spacing.xl,
+    paddingBottom: insets.bottom + 64,
   };
 
   if (!scroll) {
@@ -178,20 +200,32 @@ export function DetailRow({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
+  header: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md + 2,
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    gap: spacing.md,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    elevation: 4,
+  },
   headerTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headerText: { flex: 1, gap: 2 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   backButton: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: radius.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
-  subtitle: { fontSize: 13 },
-  content: { paddingHorizontal: spacing.lg, gap: spacing.lg },
+  title: { fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
+  subtitle: { fontSize: 12.5, fontWeight: '500' },
+  content: { paddingTop: spacing.lg, paddingHorizontal: spacing.lg, gap: spacing.lg },
   row: {
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,

@@ -17,7 +17,7 @@ import { radius, spacing } from '@/theme/tokens';
 export default function SettingsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const [passwordOpen, setPasswordOpen] = useState(false);
 
   return (
@@ -54,7 +54,7 @@ export default function SettingsScreen() {
       )}
 
       <Button
-        label="Change password"
+        label={user?.hasPassword === false ? 'Set a password' : 'Change password'}
         variant="outline"
         fullWidth
         onPress={() => setPasswordOpen(true)}
@@ -68,7 +68,11 @@ export default function SettingsScreen() {
         onPress={() => router.dismissTo('/dashboard')}
       />
 
-      <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
+      <ChangePasswordDialog
+        open={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+        hasPassword={user?.hasPassword !== false}
+      />
     </Screen>
   );
 }

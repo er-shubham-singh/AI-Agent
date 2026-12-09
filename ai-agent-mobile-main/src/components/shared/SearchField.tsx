@@ -18,7 +18,7 @@ export function SearchField({
 
   return (
     <View style={[styles.field, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Search size={16} color={colors.mutedForeground} />
+      <Search size={16} color={colors.brand1} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -45,10 +45,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    minHeight: 42,
+    paddingHorizontal: spacing.lg,
+    minHeight: 44,
   },
   input: { flex: 1, fontSize: 15, paddingVertical: 8 },
 });

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Plus, Workflow as WorkflowIcon } from 'lucide-react-native';
 
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
+import { AnimatedWorkflowIcon } from '@/components/ui/AnimatedIcons';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { StatusBadge } from '@/components/ui/Badges';
@@ -27,6 +28,8 @@ export default function WorkflowsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScreenHeader
         title="Workflows"
+        subtitle="Agent playbooks & gates"
+        icon={<AnimatedWorkflowIcon size={19} color={colors.brand1} />}
         actions={
           can('workflows:manage') ? (
             <Pressable

@@ -20,7 +20,9 @@ const DEFAULT_API_URL = Platform.select({
 });
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL || '').replace(/\/+$/, '');
-console.log('API_URL =', API_URL)
+/** Optional frontend URL hosting `/mobile-google` for Google OAuth sign-in. */
+export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL || '').trim().replace(/\/+$/, '');
+console.log('API_URL =', API_URL);
 /** Long enough for a 10 MB upload on a slow mobile connection. */
 export const UPLOAD_TIMEOUT_MS = 120_000;
 export const REQUEST_TIMEOUT_MS = 20_000;

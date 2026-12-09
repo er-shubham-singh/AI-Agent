@@ -34,6 +34,22 @@ const schema = z
       .trim()
       .optional()
       .transform((v) => (v && v.length > 0 ? v : undefined)),
+    // Optional Firebase Web SDK keys if the backend serves the mobile Google OAuth bridge directly.
+    FIREBASE_API_KEY: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    FIREBASE_AUTH_DOMAIN: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    FIREBASE_APP_ID: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
   })
   .superRefine((value, ctx) => {
     // Half a mail configuration is never useful, and it fails at send time.
